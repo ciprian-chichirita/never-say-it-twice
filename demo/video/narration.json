@@ -1,33 +1,26 @@
 [
  {
   "scene": 0,
-  "kicker": "GETTING STARTED",
-  "title": "Install it, then just talk",
-  "sub": "two commands, then use Claude Code as usual",
-  "say": "First, installing it. Two commands, then you use Claude Code as usual.",
   "lines": [
    [
     1,
-    "Install: add the marketplace from GitHub, then the plugin. Here it is scoped to one project."
-   ],
-   [
-    21,
-    "It adds a few slash commands."
+    "Never say it twice: a project memory for Claude Code. Install: add the marketplace from GitHub, then the plugin, here for one project."
    ],
    [
     29,
     "Then you just talk. Decisions get recorded, and come back where they apply."
    ]
+  ],
+  "cut": [
+   21.5,
+   27.5
   ]
  },
  {
-  "title": "Remember what was agreed",
-  "sub": "who, when, why — and it comes back next session",
-  "say": "One. Remember what was agreed, with who, when and why.",
   "lines": [
    [
     1,
-    "I tell Claude about a decision Ana and I made, and why."
+    "Job one, remember what was agreed. I tell Claude about a decision Ana and I made, and why."
    ],
    [
     8,
@@ -38,17 +31,13 @@
     "Next morning, a fresh session: Claude still knows."
    ]
   ],
-  "scene": 1,
-  "kicker": "JOB 1 OF 6"
+  "scene": 1
  },
  {
-  "title": "Know when a rule stops applying",
-  "sub": "a freeze that ends by itself when the branch is merged",
-  "say": "Two. Know when a rule stops applying.",
   "lines": [
    [
     1,
-    "The Modal is frozen until Ana's branch is merged."
+    "Job two, know when a rule stops. The Modal is frozen until Ana's branch is merged."
    ],
    [
     13,
@@ -63,51 +52,39 @@
     "The rule ends by itself, and the edit goes through."
    ]
   ],
-  "scene": 2,
-  "kicker": "JOB 2 OF 6"
+  "scene": 2
  },
  {
-  "title": "Apply a rule only where it belongs",
-  "sub": "a folder rule shows up in that folder, nowhere else",
-  "say": "Three. Apply a rule only where it belongs.",
   "lines": [
    [
     1,
-    "This rule is only about the Button folder."
+    "Job three, only where it belongs. This rule is only about the Button folder."
    ],
    [
     16,
     "The Checkbox is untouched by it. In the Button, Claude uses the theme variable instead of my hex value."
    ]
   ],
-  "scene": 3,
-  "kicker": "JOB 3 OF 6"
+  "scene": 3
  },
  {
-  "title": "Learn from failures",
-  "sub": "a command that failed here is not tried again",
-  "say": "Four. Learn from failures.",
   "lines": [
    [
     1,
-    "There is no test:unit script here. It fails, Claude finds the right command, and the lesson is saved."
+    "Job four, learn from failures. There is no test:unit script here. It fails, Claude finds the right command, and the lesson is saved."
    ],
    [
     12,
     "Next session, Claude goes straight to the command that works."
    ]
   ],
-  "scene": 4,
-  "kicker": "JOB 4 OF 6"
+  "scene": 4
  },
  {
-  "title": "Keep the instructions clean",
-  "sub": "fix stale lines in place, no duplicates, no contradictions",
-  "say": "Five. Keep the instructions clean.",
   "lines": [
    [
     1,
-    "This CLAUDE.md has a missing file, a duplicate, and two install commands that contradict each other."
+    "Job five, keep instructions clean. This CLAUDE.md has a missing file, a duplicate, and two install commands that contradict each other."
    ],
    [
     10,
@@ -118,17 +95,13 @@
     "The diff: fixed in place. Nothing added next to the old text."
    ]
   ],
-  "scene": 5,
-  "kicker": "JOB 5 OF 6"
+  "scene": 5
  },
  {
-  "title": "Block rules that keep getting broken",
-  "sub": "corrected once — blocked the next time",
-  "say": "Six. Block rules that keep getting broken.",
   "lines": [
    [
     1,
-    "I have had to correct Claude about inline styles before."
+    "Job six, block repeat breaks. I have had to correct Claude about inline styles before."
    ],
    [
     8,
@@ -139,7 +112,27 @@
     "Next session, the inline style is blocked before it is written."
    ]
   ],
-  "scene": 6,
-  "kicker": "JOB 6 OF 6"
+  "scene": 6
+ },
+ {
+  "scene": 7,
+  "lines": [
+   [
+    1,
+    "Where it went: every rule is a plain Markdown file in the project, under .claude/nsit."
+   ],
+   [
+    7,
+    "Each one keeps who said it, when, why, their exact words, where it applies, and how often it was broken."
+   ],
+   [
+    15,
+    "Rules that ended move to retired, with when and why."
+   ],
+   [
+    21,
+    "And it is measured: real sessions with and without the plugin, in the README. Never say it twice."
+   ]
+  ]
  }
 ]

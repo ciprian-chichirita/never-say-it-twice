@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turns the recorded scenes (out/sceneN.mp4, from record.py) into the demo video: a title card per job, a spoken
+"""Turns the recorded scenes (out/sceneN.mp4, from record.py) into the demo video: screen recording only, with a spoken
 narration (macOS `say`) and burned-in subtitles in a strip under the terminal, then everything joined into
 demo/video/never-say-it-twice.mp4 and one GIF per job in demo/gifs/. Needs ffmpeg and Google Chrome (for the text).
 Run: python3 demo/video/build.py"""
@@ -14,19 +14,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 GIFS = os.path.join(HERE, "..", "gifs")
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-VOICE, RATE = "Daniel", "195"
+VOICE, RATE = "Daniel", os.environ.get("NSIT_RATE", "205")
 W, H, STRIP = 1400, 860, 120     # terminal size from record.py, plus the subtitle strip under it
 FPS = 30
-SPEED = float(os.environ.get("NSIT_SPEED", "1.6"))  # the terminal footage plays this much faster; the voice does not
-CARD = 2.2                                          # seconds for each job's title card
+SPEED = float(os.environ.get("NSIT_SPEED", "1.5"))  # the terminal footage plays this much faster; the voice does not
 
-# (seconds into the scene, what is said and shown). Times are placed by hand after watching each recording.
-TITLE = ("Never say it twice", "A Claude Code plugin that gives Claude a project memory",
-         "Never say it twice: a project memory for Claude Code. Every scene is a real session. Only the waiting is cut.")
+# per scene: (seconds into the recording, what is said and shown). Times are placed by hand after watching each take.
 SCENES = json.load(open(os.path.join(HERE, "narration.json")))
-OUTRO = ("Rules live in the repo, as plain Markdown",
-         "who · when · why · where · until · how often broken — no secrets, no model or network calls",
-         "Rules live in the repo as plain Markdown. No secrets kept, no model or network calls. Never say it twice.")
 
 
 def run(*a):
@@ -64,34 +58,20 @@ def subtitle_png(text, path, tmp):
            % (W, STRIP, FONT, escape(text)), (W, STRIP), path, tmp)
 
 
-def card_png(title, sub, path, tmp, kicker=""):
-    render("<html><body style='margin:0;background:#171717;width:%dpx;height:%dpx;display:flex;flex-direction:column;align-items:center;"
-           "justify-content:center;%s'><div style='color:#d97757;font-size:28px;letter-spacing:2px;margin-bottom:18px'>%s</div>"
-           "<div style='color:#fff;font-size:64px;font-weight:700'>%s</div><div style='color:#a3a3a3;font-size:30px;margin-top:22px;"
-           "max-width:1200px;text-align:center'>%s</div></body></html>" % (W, H + STRIP, FONT, escape(kicker), escape(title), escape(sub)),
-           (W, H + STRIP), path, tmp)
-
-
-def card_clip(title, sub, speech, path, tmp, kicker=""):
-    png, wav = path + ".png", path + ".wav"
-    card_png(title, sub, png, tmp, kicker)
-    if speech:
-        d = speak(speech, wav) + 0.8
-    else:  # a silent card: the scene's first line introduces it
-        d = CARD
-        run("ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "%.2f" % d, wav)
-    run("ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-i", png, "-i", wav, "-filter_complex", "[1:a]apad[a]",
-        "-map", "0:v", "-map", "[a]", "-t", "%.2f" % d, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS),
-        "-c:a", "aac", "-ar", "48000", path)
-
-
 def scene_clip(n, scene, path, tmp):
     """The recording, with each narration line spoken at its moment and shown as a subtitle in the strip below. When a
     line needs longer than the footage gives it, that frame is held until the line ends, so voice and picture stay in step."""
     src = os.path.join(OUT, "scene%d.mp4" % n)
+    cut = scene.get("cut")  # [from, to] seconds of the recording to leave out
+    if cut:
+        trimmed = os.path.join(tmp, "s%d_cut.mp4" % n)
+        run("ffmpeg", "-y", "-i", src, "-vf", "select='not(between(t,%s,%s))',setpts=N/FRAME_RATE/TB" % tuple(cut), "-an", trimmed)
+        src = trimmed
     vd = duration(src) / SPEED
     lines = []
     for i, (t, text) in enumerate(scene["lines"]):
+        if cut and t >= cut[1]:
+            t -= cut[1] - cut[0]
         wav = os.path.join(tmp, "s%d_%d.wav" % (n, i))
         png = os.path.join(tmp, "s%d_%d.png" % (n, i))
         lines.append((min(float(t) / SPEED, vd), speak(text, wav) + 0.4, wav, png))
@@ -141,22 +121,19 @@ def main():
     tmp = tempfile.mkdtemp(prefix="nsit-video-")
     os.makedirs(GIFS, exist_ok=True)
     try:
-        parts = [os.path.join(tmp, "00_title.mp4")]
-        card_clip(TITLE[0], TITLE[1], TITLE[2], parts[0], tmp)
+        # screen recording only, as the brief asks: no title or job cards; each scene's first line says which job it is
+        parts = []
         for scene in SCENES:
             n = scene["scene"]
             if not os.path.exists(os.path.join(OUT, "scene%d.mp4" % n)):
                 print("scene %d: not recorded, skipped" % n)
                 continue
-            card = os.path.join(tmp, "%02d_card.mp4" % n)
-            card_clip(scene["title"], scene["sub"], None, card, tmp, kicker=scene["kicker"])
             clip = os.path.join(tmp, "%02d_scene.mp4" % n)
             scene_clip(n, scene, clip, tmp)
-            parts += [card, clip]
-            gif(clip, os.path.join(GIFS, "job%d.gif" % n if n else "install.gif"), scene.get("gif_speed", "1"))
-            print("scene %d: %.1fs" % (n, duration(card) + duration(clip)), flush=True)
-        parts.append(os.path.join(tmp, "99_outro.mp4"))
-        card_clip(OUTRO[0], OUTRO[1], OUTRO[2], parts[-1], tmp)
+            parts.append(clip)
+            name = {0: "install.gif", 7: "where-it-went.gif"}.get(n, "job%d.gif" % n)
+            gif(clip, os.path.join(GIFS, name), scene.get("gif_speed", "1"))
+            print("scene %d: %.1fs" % (n, duration(clip)), flush=True)
         lst = os.path.join(tmp, "list.txt")
         with open(lst, "w") as f:
             f.write("".join("file '%s'\n" % p for p in parts))

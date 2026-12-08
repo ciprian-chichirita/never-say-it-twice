@@ -194,12 +194,21 @@ def uninstall():
         subprocess.run(["claude"] + args, cwd=DEMO)
 
 
-SCENES = {0: scene0, 1: scene1, 2: scene2, 3: scene3, 4: scene4, 5: scene5, 6: scene6}
+def scene7():
+    """Where it all went: plain files in the project. Shell only, no Claude session."""
+    t = Tape(7)
+    t.shell("ls .claude/nsit/rules .claude/nsit/retired", hold="4s")
+    t.shell("head -19 .claude/nsit/rules/no-inline-styles.md", hold="7s")
+    t.shell("grep -hE '^(text|status|retired_at|retired_reason):' .claude/nsit/retired/*.md", hold="6s")
+    return t
+
+
+SCENES = {7: scene7, 0: scene0, 1: scene1, 2: scene2, 3: scene3, 4: scene4, 5: scene5, 6: scene6}
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for n in [int(a) for a in sys.argv[1:]] or [1, 2, 3, 4, 5, 6]:  # scene 0 needs the repo public: run it by name
+    for n in [int(a) for a in sys.argv[1:]] or [1, 2, 3, 4, 5, 6, 7]:  # scene 0 needs the repo public: run it by name
         print("recording scene %d ..." % n, flush=True)
         try:
             SCENES[n]().run()

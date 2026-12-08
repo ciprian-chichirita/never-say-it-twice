@@ -37,14 +37,14 @@ Then just work as usual. When you settle something ("we agreed…", "from now on
 
 ## See it work
 
-**[▶ Demo video, 2:53](demo/video/never-say-it-twice.mp4)**: installing it, then one real Claude Code session per job on a public React project, with narration and subtitles. Only the waiting is cut and the terminal runs 1.6× faster; nothing on screen is scripted except what the person types. Made with [vhs](https://github.com/charmbracelet/vhs) and macOS `say`: `demo/video/record.py` records the sessions, `demo/video/build.py` adds the voice, subtitles and GIFs.
+**[▶ Demo video, 2:56](demo/video/never-say-it-twice.mp4)**: installing it, one real Claude Code session per job on a public React project, and where everything it kept went. Screen recording only, with narration and subtitles. Only the waiting is cut and the terminal runs 1.5× faster; nothing on screen is scripted except what the person types. Made with [vhs](https://github.com/charmbracelet/vhs) and macOS `say`: `demo/video/record.py` records the sessions, `demo/video/build.py` adds the voice, subtitles and GIFs.
 
 | | |
 |---|---|
 | **Install and use**<br>![install](demo/gifs/install.gif) | **1 · Remember what was agreed**<br>![job 1](demo/gifs/job1.gif) |
 | **2 · Know when a rule stops applying**<br>![job 2](demo/gifs/job2.gif) | **3 · Apply a rule only where it belongs**<br>![job 3](demo/gifs/job3.gif) |
 | **4 · Learn from failures**<br>![job 4](demo/gifs/job4.gif) | **5 · Keep the instructions clean**<br>![job 5](demo/gifs/job5.gif) |
-| **6 · Block rules that keep getting broken**<br>![job 6](demo/gifs/job6.gif) | |
+| **6 · Block rules that keep getting broken**<br>![job 6](demo/gifs/job6.gif) | **Where it went**<br>![where it went](demo/gifs/where-it-went.gif) |
 
 ### Step by step
 
