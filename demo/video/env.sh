@@ -7,6 +7,6 @@ PLUGIN="$(cd "$(dirname "${(%):-%x}")/../../solution" && pwd)"
 alias claude="command claude --plugin-dir '$PLUGIN' --setting-sources project,local --permission-mode acceptEdits --allowedTools 'Bash(npm *)' 'Bash(npx *)' 'Bash(git *)' 'Bash(nsit *)' 'Bash(ls *)' 'Bash(grep *)' 'Bash(rg *)' 'Bash(cat *)' 'Bash(head *)' 'Bash(tail *)' 'Bash(find *)' 'Bash(wc *)'"
 PROMPT='%F{cyan}nsit-demo%f $ '
 RPROMPT=''
-cd ~/work/proxify/nsit-demo
+cd "${NSIT_DEMO_DIR:-$(cd "$(dirname "${(%):-%x}")/../../.." && pwd)/nsit-demo}"  # a copy of the demo project, next to this repo
 clear
 export DISABLE_AUTOUPDATER=1

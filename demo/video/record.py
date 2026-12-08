@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Records the demo: real, interactive Claude Code sessions with the plugin, one vhs tape per job, on a demo copy of a
-public React project (~/work/proxify/nsit-demo). The wait while Claude works is cut (Hide ... Wait ... Show); nothing on
+public React project: a folder `nsit-demo` next to this repo (or $NSIT_DEMO_DIR). The wait while Claude works is cut (Hide ... Wait ... Show); nothing on
 screen is scripted except what the person types. Needs vhs (brew install vhs).
 Run: python3 demo/video/record.py [scene numbers]   ->  demo/video/out/sceneN.mp4"""
 import os
@@ -9,7 +9,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
-DEMO = os.path.expanduser("~/work/proxify/nsit-demo")
+DEMO = os.environ.get("NSIT_DEMO_DIR") or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "nsit-demo")
 BASE = "02d48a8"  # the public project's last commit; modal-redesign branches from it
 
 HEAD = """Output {out}
@@ -61,7 +61,7 @@ def git(*a):
 
 def reset():
     """Back to the starting point: the project as published, plus Ana's branch, with no memory yet. Only ever the demo copy."""
-    assert DEMO.endswith("/nsit-demo")
+    assert os.path.basename(DEMO) == "nsit-demo"
     git("checkout", "-q", "main")
     git("reset", "-q", "--hard", BASE)
     git("clean", "-qfd")  # leaves node_modules (ignored)
