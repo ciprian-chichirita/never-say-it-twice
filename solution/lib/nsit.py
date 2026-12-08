@@ -114,9 +114,11 @@ def data_dir(root):
 
 
 def slug(text, n=5):
+    text = re.sub(r"\([^)]*\)|`[^`]*`|'[^']*'|\S*/\S*", " ", text)  # drop paths, code and asides
     words = re.findall(r"[a-z0-9]+", text.lower())
-    stop = {"the", "a", "an", "to", "of", "in", "on", "for", "and", "or", "is", "are", "be", "it",
-            "this", "that", "with", "use", "not", "do", "dont", "don", "t", "never", "always", "run"}
+    stop = {"the", "a", "an", "to", "of", "in", "on", "for", "and", "or", "is", "are", "be", "it", "until",
+            "this", "that", "with", "use", "do", "dont", "don", "t", "always", "run", "branch", "merged", "s"}
+    words = ["no" if w in ("not", "never") else w for w in words]
     keep = [w for w in words if w not in stop] or words or ["rule"]
     return "-".join(keep[:n])[:48].strip("-") or "rule"
 
@@ -685,7 +687,8 @@ def short(r, with_meta=True):
 
 PROTOCOL = """How to keep this memory (the `nsit` command is on your PATH):
 - When the person states something lasting (a decision, convention, preference, a correction, or "leave X alone until Y"), record it before you go on:
-  nsit remember "<the rule, one imperative line>" --why "<their reason>" [--paths 'src/x/**'] [--until 'merged:<branch>' | 'after:YYYY-MM-DD' | 'version:1.4.0' | 'tag:v2*' | 'gone:<path>' | 'exists:<path>' | 'session'] [--when-command '<regex>'] [--when-prompt 'word,word'] [--block-command '<regex>'] [--block-content '<regex>'] [--block-edit] [--replaces <id>] [--who "<name>"] [--kind decision|rule|lesson]
+  nsit remember "<the rule, one imperative line>" --why "<their reason>" [--paths 'src/x/**'] [--until 'merged:<branch>' | 'after:YYYY-MM-DD' | 'version:1.4.0' | 'tag:v2*' | 'gone:<path>' | 'exists:<path>' | 'session'] [--when-command '<regex>'] [--when-prompt 'word,word'] [--block-command '<regex>'] [--block-content '<regex>'] [--block-edit] [--replaces <id>] [--id <short-kebab-name>] [--who "<who decided>"] [--kind decision|rule|lesson]
+- --who is who made or agreed the decision (default: the person you're talking to); mention others in --why.
 - Scope it as narrowly as they meant it: --paths for a folder, --when-command / --when-prompt for a task or moment. A remark for today or for one branch gets --until; nothing temporary is permanent.
 - If it changes an existing rule, pass --replaces <id> (never keep both). If it contradicts a line in CLAUDE.md, edit that line in place and pass --home CLAUDE.md.
 - When a failure teaches you how the project really works (the right command, a required setup step), record it with --kind lesson.
@@ -812,15 +815,26 @@ SHELL_OPS = {";", "&&", "||", "|", "&", ">", ">>", "<", "<<", "|&"}
 
 
 def is_plain_nsit(cmd):
-    """`nsit ...` with no shell plumbing: safe to auto-approve."""
+    """Only `nsit ...` calls, joined by && or ; at most: safe to auto-approve."""
     if not re.match(r"^\s*nsit(\s|$)", cmd or "") or "`" in cmd or "$(" in cmd or "\n" in cmd.strip():
         return False
     try:
         lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
         lex.whitespace_split = True
-        return not any(t in SHELL_OPS for t in lex)
+        toks = list(lex)
     except ValueError:
         return False
+    expect_cmd = True
+    for t in toks:
+        if t in ("&&", ";"):
+            expect_cmd = True
+        elif t in SHELL_OPS:
+            return False
+        elif expect_cmd:
+            if t != "nsit":
+                return False
+            expect_cmd = False
+    return True
 
 
 def new_content(tool, ti):
@@ -1185,7 +1199,7 @@ def cmd_remember(root, pos, o):
     sid = cur.get("session_id", "")
     paths = [p.strip() for p in re.split(r"[,\n]", o.get("paths", "") or "") if p.strip()] if o.get("paths") else (old or {}).get("paths", [])
     kind = o.get("kind") or ("lesson" if (old or {}).get("kind") == "lesson" else "decision")
-    rid = old["id"] if old and not o.get("id") else unique_id(root, o.get("id") or slug(text))
+    rid = old["id"] if old and not o.get("id") else unique_id(root, slug(o["id"], 8) if o.get("id") else slug(text))
     r = {
         "id": rid, "kind": kind, "status": "active", "text": text,
         "why": o.get("why") or "not stated",
@@ -1307,7 +1321,7 @@ HELP = """nsit: never-say-it-twice project memory
       --block-edit               any edit to --paths breaks it (a freeze)
       --enforce block            block from the first break (default: remind once, then block)
       --replaces <id>            this changes an existing rule (the old one is retired, not kept)
-      --kind decision|rule|lesson, --who "<name>", --quote "<their words>", --home CLAUDE.md, --force
+      --id <short-kebab-name>, --kind decision|rule|lesson, --who "<who decided>", --quote "<their words>", --home CLAUDE.md, --force
   nsit list [--all] [--json]    active rules (and retired ones)
   nsit show <id>                one rule file
   nsit retire <id> --reason ""  end a rule

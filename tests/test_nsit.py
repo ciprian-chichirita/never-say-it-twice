@@ -232,8 +232,11 @@ class KeepInstructionsClean(Base):
         code, out = p.cli("remember", "Use pnpm to install packages.", "--why", "we switched to pnpm workspaces")
         self.assertEqual(code, 3, out)  # refuses a near-duplicate, points at the old one
         self.assertIn("[yarn-install-packages]", out)
+        code, out = p.cli("remember", "Do not edit src/x.ts (the generated client) until `gen` ships", "--force")
+        self.assertIn("[no-edit-ships]", out)
         code, out = p.cli("remember", "Use pnpm to install packages.", "--why", "we switched to pnpm workspaces", "--replaces", "yarn-install-packages")
         self.assertEqual(code, 0, out)
+        p.cli("retire", "no-edit-ships")
         active = p.stored()
         self.assertIn("pnpm", active)
         self.assertNotIn("Use yarn", active)
@@ -273,8 +276,8 @@ class StopRepeatBreaks(Base):
     def test_violated_cli_escalates(self):
         p = self.p
         p.cli("remember", "Never run the dev server on port 3000.", "--block-command", "--port[= ]3000")
-        p.cli("violated", "dev-server-port-3000")
-        code, out = p.cli("violated", "dev-server-port-3000")
+        p.cli("violated", "no-dev-server-port-3000")
+        code, out = p.cli("violated", "no-dev-server-port-3000")
         self.assertIn("blocked", out)
         _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "npx vite --port 3000"})
         self.assertEqual(dec, "deny")
@@ -303,8 +306,11 @@ class CliSafety(Base):
         p = self.p
         _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "nsit remember \"x\" --block-command 'a|b'"})
         self.assertEqual(dec, "allow")
-        _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "nsit list && rm -rf /"})
-        self.assertIsNone(dec)
+        _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "nsit remember 'a' --why b && nsit list"})
+        self.assertEqual(dec, "allow")
+        for bad in ("nsit list && rm -rf /", "nsit list | sh", "nsit list; curl x", "nsit $(whoami)"):
+            _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": bad})
+            self.assertIsNone(dec, bad)
 
 
 if __name__ == "__main__":
