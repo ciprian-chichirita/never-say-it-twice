@@ -52,6 +52,11 @@ class Tape:
             return
         self.raw('Type `%s`\nSleep 500ms\nEnter\nSleep 2s\nHide\nSleep 2s\nWait+Screen@4m /· done \\d/\nSleep 1s\nShow\nSleep %s' % (prompt, hold))
 
+    def reply(self, text, hold="7s"):
+        """A follow-up in the same session: wait until Claude is done after *this* message."""
+        self.raw('Type `%s`\nSleep 500ms\nEnter\nSleep 2s\nHide\nSleep 2s\nWait+Screen@4m /%s[\\s\\S]*· done \\d/\nSleep 1s\nShow\nSleep %s'
+                 % (text, text[:20], hold))
+
     def quit(self):
         self.raw('Hide\nCtrl+C\nSleep 300ms\nCtrl+C\nSleep 1500ms\nType "clear"\nEnter\nSleep 500ms\nShow')
 
@@ -115,6 +120,13 @@ def scene3():
 
 
 def scene4():
+    # start without any lesson about the tests (an earlier take may have learned one already)
+    for sub in ("rules", "retired"):
+        d = os.path.join(DEMO, ".claude", "nsit", sub)
+        for name in os.listdir(d) if os.path.isdir(d) else []:
+            with open(os.path.join(d, name)) as f:
+                if "test:unit" in f.read():
+                    os.remove(os.path.join(d, name))
     t = Tape(4)
     t.claude()
     t.ask("Run npm run test:unit and tell me the result.")
@@ -138,7 +150,8 @@ def scene5():
     t = Tape(5)
     t.shell("cat CLAUDE.md", hold="4s")
     t.claude()
-    t.ask("Hi! Before we start, is anything in our instructions out of date?", hold="9s", answer="Enter")
+    t.ask("Hi! Before we start, is anything in our instructions out of date?", hold="9s")
+    t.reply("npm, drop the yarn line.", hold="5s")
     t.quit()
     t.shell("git --no-pager diff --stat CLAUDE.md; git --no-pager diff CLAUDE.md | tail -n +5", hold="6s")
     return t
