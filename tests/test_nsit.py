@@ -416,7 +416,8 @@ class NothingLastingGoesUnrecorded(Base):
     def test_one_off_requests_and_questions_are_left_alone(self):
         p = self.p
         p.new_session("s1")
-        for prompt in ("Fix the typo in the header.", "Does this always fail on CI?", "never mind, run the tests"):
+        for prompt in ("Fix the typo in the header.", "Does this always fail on CI?", "never mind, run the tests",
+                       "Make the Loader red with an inline style, just this once. I know about the rule."):
             p.hook("UserPromptSubmit", prompt=prompt)
             self.assertEqual(p.stop(), {}, prompt)
 

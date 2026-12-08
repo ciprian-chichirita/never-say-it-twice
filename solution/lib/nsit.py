@@ -975,7 +975,8 @@ FORGET_MARKERS = re.compile(r"(?i)\b(forget (?:about )?(?:that|the|it)|no longer
 # the clearest signs of something lasting: for these, Claude may not finish its reply until it has recorded it (or said why not)
 STRONG_DECISION = re.compile(
     r"(?i)\b(from now on|going forward|in future|always|never(?! mind)|we (?:agreed|decided)|agreed with|let'?s (?:use|go with|stick)|"
-    r"leave .{1,40} alone|don'?t touch|freeze|until the|until it|no longer|switch(?:ed)? to|we now|instead of|convention|policy|the rule)\b")
+    r"leave .{1,40} alone|don'?t touch|freeze|until the|until it|no longer|switch(?:ed)? to|we now|instead of|convention|policy)\b")
+ONE_OFF = re.compile(r"(?i)\b(just this once|this time only|only this time|one-off|one off|just for now|for this task)\b")
 RECORDING = re.compile(r"\bnsit\s+(remember|add|retire|forget|violated)\b")
 
 
@@ -1000,7 +1001,7 @@ def hook_user_prompt(inp, root):
         st["shown"] += [r["id"] for r in hits]
     st["must_record"] = None
     if len(prompt) < 4000 and (CORRECTION_MARKERS.search(prompt) or FORGET_MARKERS.search(prompt)
-                                or (STRONG_DECISION.search(prompt) and not prompt.rstrip().endswith("?"))):
+                                or (STRONG_DECISION.search(prompt) and not prompt.rstrip().endswith("?") and not ONE_OFF.search(prompt))):
         st["must_record"] = st["last_prompt"][:200]
     if CORRECTION_MARKERS.search(prompt):
         rel = sorted(rules, key=lambda r: -similarity(prompt, r.get("text", "") + " " + (r.get("why") or "")))[:3]
