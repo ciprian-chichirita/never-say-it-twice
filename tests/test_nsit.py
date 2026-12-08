@@ -225,6 +225,16 @@ class LearnFromFailure(Base):
         self.assertEqual(p.stored(), "")
 
 
+    def test_setup_step_after_failure_is_not_a_replacement(self):
+        p = self.p
+        p.new_session("s1")
+        p.hook("PostToolUseFailure", tool_name="Bash", tool_input={"command": "npx tsc -b"}, error="Exit code 1\nsh: tsc: command not found")
+        ctx, _, _ = p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "npm ci"}, tool_response={"stdout": "added 300 packages"})
+        self.assertNotIn("Learned", ctx)
+        ctx, _, _ = p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "npx tsc -b"}, tool_response={"stdout": ""})
+        self.assertEqual(p.stored(), "")  # same command worked after setup: nothing to block
+
+
 class KeepInstructionsClean(Base):
     def test_change_replaces_instead_of_adding(self):
         p = self.p

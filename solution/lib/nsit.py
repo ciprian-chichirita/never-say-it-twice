@@ -1001,6 +1001,20 @@ def family(cmd):
     return head
 
 
+SETUP_STEP = re.compile(r"^(?:npm (?:ci|i|install)|yarn(?: install)?|pnpm (?:i|install)|bun install|pip3? install|poetry install|uv sync|"
+                        r"bundle install|go mod download|nvm (?:use|install)|ls|cat|grep|git (?:status|log|diff))\b")
+
+
+def replaces_command(bad, good):
+    """Does `good` look like the corrected form of `bad` (not a setup step or an unrelated command)?"""
+    if family(bad) != family(good) or not family(good) or SETUP_STEP.match(good):
+        return False
+    tb, tg = bad.split(), good.split()
+    if tb[:2] == tg[:2]:
+        return True
+    return difflib.SequenceMatcher(None, bad, good).ratio() >= 0.5
+
+
 def hook_post_tool(inp, root, failed=False):
     sid = inp.get("session_id", "")
     if inp.get("tool_name") != "Bash":
@@ -1035,8 +1049,7 @@ def hook_post_tool(inp, root, failed=False):
         if pf:
             st["bash_since_failure"] = st.get("bash_since_failure", 0) + 1
             good = redact(command_core(cmd))[:300]
-            same_family = family(pf["cmd"]) == family(good) and family(good) != ""
-            if good != pf["cmd"] and same_family:
+            if good != pf["cmd"] and replaces_command(pf["cmd"], good):
                 st["pending_failure"] = None
                 if pf["env"]:
                     out = record_lesson(root, sid, pf, good)
