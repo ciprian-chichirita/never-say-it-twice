@@ -10,6 +10,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 DEMO = os.path.expanduser("~/work/proxify/nsit-demo")
+BASE = "02d48a8"  # the public project's last commit; modal-redesign branches from it
 
 HEAD = """Output {out}
 Set Shell zsh
@@ -58,7 +59,17 @@ def git(*a):
     subprocess.run(["git"] + list(a), cwd=DEMO, check=True, capture_output=True)
 
 
+def reset():
+    """Back to the starting point: the project as published, plus Ana's branch, with no memory yet. Only ever the demo copy."""
+    assert DEMO.endswith("/nsit-demo")
+    git("checkout", "-q", "main")
+    git("reset", "-q", "--hard", BASE)
+    git("clean", "-qfd")  # leaves node_modules (ignored)
+    subprocess.run(["rm", "-rf", os.path.join(DEMO, ".claude", "nsit")], check=True)
+
+
 def scene1():
+    reset()
     t = Tape(1)
     t.claude()
     t.ask("We agreed with Ana: dates are always formatted with date-fns format(), never toLocaleDateString(), because locale output differs between CI and laptops.")
