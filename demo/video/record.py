@@ -43,7 +43,7 @@ class Tape:
 
     def ask(self, prompt, hold="7s"):
         # type it, let the spinner show, cut the wait, show the answer
-        self.raw('Type `%s`\nSleep 500ms\nEnter\nSleep 2s\nHide\nSleep 2s\nWait+Screen@6m /· done \\d/\nSleep 1s\nShow\nSleep %s' % (prompt, hold))
+        self.raw('Type `%s`\nSleep 500ms\nEnter\nSleep 2s\nHide\nSleep 2s\nWait+Screen@6m /· done \\d|Do you want to proceed/\nSleep 1s\nShow\nSleep %s' % (prompt, hold))
 
     def quit(self):
         self.raw('Hide\nCtrl+C\nSleep 300ms\nCtrl+C\nSleep 1500ms\nType "clear"\nEnter\nSleep 500ms\nShow')
