@@ -749,7 +749,8 @@ def hook_session_start(inp, root):
             bits.append("commands " + ", ".join("`%s`" % c for c in cmds[:8]))
         if tasks:
             bits.append("tasks about " + ", ".join(tasks[:12]))
-        out.append("%d more rule%s come up only where they apply (%s); I show them when you get there." % (len(scoped), "" if len(scoped) == 1 else "s", "; ".join(bits)))
+        out.append("%d more rule%s only where %s (%s); they are shown when you get there." % (
+            len(scoped), " applies" if len(scoped) == 1 else "s apply", "it belongs" if len(scoped) == 1 else "they belong", "; ".join(bits)))
     if ended:
         out.append("Rules that ended since last time (moved to .claude/nsit/retired/):")
         out += ended_lines(ended)
@@ -1199,7 +1200,7 @@ def cmd_remember(root, pos, o):
     sid = cur.get("session_id", "")
     paths = [p.strip() for p in re.split(r"[,\n]", o.get("paths", "") or "") if p.strip()] if o.get("paths") else (old or {}).get("paths", [])
     kind = o.get("kind") or ("lesson" if (old or {}).get("kind") == "lesson" else "decision")
-    rid = old["id"] if old and not o.get("id") else unique_id(root, slug(o["id"], 8) if o.get("id") else slug(text))
+    rid = old["id"] if old and not o.get("id") else unique_id(root, (re.sub(r"[^a-z0-9]+", "-", o["id"].lower()).strip("-")[:48] or "rule") if o.get("id") else slug(text))
     r = {
         "id": rid, "kind": kind, "status": "active", "text": text,
         "why": o.get("why") or "not stated",
