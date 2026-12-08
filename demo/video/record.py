@@ -79,7 +79,7 @@ def scene1():
     reset()
     t = Tape(1)
     t.claude()
-    t.ask("We agreed with Ana: dates are always formatted with date-fns format(), never toLocaleDateString(), because locale output differs between CI and laptops.")
+    t.ask("We agreed with Ana: dates are always formatted with date-fns format(), never toLocaleDateString(), because locale output differs between CI and laptops. No need to check the code now.")
     t.quit()
     t.claude()
     t.ask("What did we agree about formatting dates, who decided it, and why?")
