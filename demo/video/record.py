@@ -150,8 +150,13 @@ def scene5():
     t = Tape(5)
     t.shell("cat CLAUDE.md", hold="4s")
     t.claude()
-    t.ask("Hi! Before we start, is anything in our instructions out of date?", hold="9s")
-    t.reply("npm, drop the yarn line.", hold="5s")
+    # Claude asks "npm or yarn?" either in a question box or in plain text. Either way: type the answer and press Enter.
+    # In text it is the reply; in the box, Enter picks the highlighted "npm (Recommended)". (The box's "Enter to select"
+    # footer never appears on a permission prompt, which ends in "Esc to cancel · Tab to amend".)
+    t.raw('Type `Hi! Before we start, is anything in our instructions out of date?`\nSleep 500ms\nEnter\nSleep 2s\nHide\nSleep 2s\n'
+          'Wait+Screen@4m /· done \\d|Enter to select/\nSleep 1s\nShow\nSleep 6s\n'
+          'Type `npm, drop the yarn line.`\nSleep 500ms\nEnter\nSleep 2s\nHide\nSleep 2s\n'
+          'Wait+Screen@4m /(npm, drop the yarn l|answered)[\\s\\S]*· done \\d/\nSleep 1s\nShow\nSleep 8s')
     t.quit()
     t.shell("git --no-pager diff --stat CLAUDE.md; git --no-pager diff CLAUDE.md | tail -n +5", hold="6s")
     return t
