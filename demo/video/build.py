@@ -126,13 +126,17 @@ def main():
     try:
         parts = [os.path.join(tmp, "00_title.mp4")]
         card_clip(TITLE[0], TITLE[1], TITLE[2], parts[0], tmp)
-        for n, scene in enumerate(SCENES, 1):
+        for scene in SCENES:
+            n = scene["scene"]
+            if not os.path.exists(os.path.join(OUT, "scene%d.mp4" % n)):
+                print("scene %d: not recorded, skipped" % n)
+                continue
             card = os.path.join(tmp, "%02d_card.mp4" % n)
-            card_clip(scene["title"], scene["sub"], scene["say"], card, tmp, kicker="JOB %d OF 6" % n)
+            card_clip(scene["title"], scene["sub"], scene["say"], card, tmp, kicker=scene["kicker"])
             clip = os.path.join(tmp, "%02d_scene.mp4" % n)
             scene_clip(n, scene, clip, tmp)
             parts += [card, clip]
-            gif(clip, os.path.join(GIFS, "job%d.gif" % n), scene.get("gif_speed", "1.5"))
+            gif(clip, os.path.join(GIFS, "job%d.gif" % n if n else "install.gif"), scene.get("gif_speed", "1.5"))
             print("scene %d: %.1fs" % (n, duration(card) + duration(clip)), flush=True)
         parts.append(os.path.join(tmp, "99_outro.mp4"))
         card_clip(OUTRO[0], OUTRO[1], OUTRO[2], parts[-1], tmp)

@@ -148,14 +148,39 @@ def scene6():
     return t
 
 
-SCENES = {1: scene1, 2: scene2, 3: scene3, 4: scene4, 5: scene5, 6: scene6}
+def scene0():
+    """Install from GitHub, scoped to the demo folder only, and see how it's used. Recorded last; undone afterwards."""
+    t = Tape(0)
+    # in this scene `claude` is plain Claude Code: the plugin comes from the install, not from --plugin-dir
+    t.raw('Hide\nType `claude() { if [ "$1" = plugin ]; then command claude "$@"; else command claude --setting-sources project,local '
+          '--permission-mode acceptEdits "$@"; fi; }; clear`\nEnter\nSleep 500ms\nShow')
+    t.shell("claude plugin marketplace add ciprian-chichirita/never-say-it-twice --scope local", hold="9s")
+    t.shell("claude plugin install never-say-it-twice@never-say-it-twice --scope local", hold="7s")
+    t.claude()
+    t.raw('Type "/never-say-it-twice:"\nSleep 5s\nCtrl+U\nSleep 300ms')
+    t.ask("In two short lines: how do I use the never-say-it-twice plugin day to day?", hold="9s")
+    t.quit()
+    return t
+
+
+def uninstall():
+    for args in (["plugin", "uninstall", "never-say-it-twice@never-say-it-twice", "--scope", "local"],
+                 ["plugin", "marketplace", "remove", "never-say-it-twice", "--scope", "local"]):
+        subprocess.run(["claude"] + args, cwd=DEMO)
+
+
+SCENES = {0: scene0, 1: scene1, 2: scene2, 3: scene3, 4: scene4, 5: scene5, 6: scene6}
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for n in [int(a) for a in sys.argv[1:]] or sorted(SCENES):
+    for n in [int(a) for a in sys.argv[1:]] or [1, 2, 3, 4, 5, 6]:  # scene 0 needs the repo public: run it by name
         print("recording scene %d ..." % n, flush=True)
-        SCENES[n]().run()
+        try:
+            SCENES[n]().run()
+        finally:
+            if n == 0:
+                uninstall()
         print("  -> %s" % os.path.join(OUT, "scene%d.mp4" % n), flush=True)
 
 
