@@ -518,6 +518,15 @@ class ShellDetails(Base):
         _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "echo x > src/components/Modal/Modal.tsx"})
         self.assertEqual(dec, "deny")
 
+    def test_listing_scripts_after_a_failure_is_not_the_fix(self):
+        p = self.p
+        p.new_session("s1")
+        p.hook("PostToolUseFailure", tool_name="Bash", tool_input={"command": "npm run test:ci"}, error='npm error Missing script: "test:ci"')
+        ctx, _, _ = p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "npm run 2>&1"}, tool_response={"stdout": "Scripts: test", "exit_code": 0})
+        self.assertNotIn("Learned", ctx)
+        ctx, _, _ = p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "npm run test:unit"}, tool_response={"stdout": "ok", "exit_code": 0})
+        self.assertIn("Learned: Run `npm run test:unit`, not `npm run test:ci`", ctx)
+
     def test_failure_hidden_by_a_pipe_is_still_learned(self):
         p = self.p
         p.new_session("s1")

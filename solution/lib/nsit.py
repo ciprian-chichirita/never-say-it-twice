@@ -1208,7 +1208,9 @@ def command_core(cmd):
     c = cmd.strip()
     c = re.sub(r"^(?:cd\s+\S+\s*&&\s*)+", "", c)
     c = re.sub(r"^(?:[A-Z_][A-Z0-9_]*=\S*\s+)+", "", c)
-    return c.strip()
+    c = re.sub(r"\s*\|\s*(?:tail|head)(?:\s+-n)?(?:\s+[-+]?\d+)?\s*$", "", c)  # `| tail -50` only trims the output
+    c = HARMLESS_REDIRECT.sub(" ", c)
+    return re.sub(r"\s+", " ", c).strip()
 
 
 def family(cmd):
@@ -1236,6 +1238,8 @@ def replaces_command(bad, good):
     if family(bad) != family(good) or not family(good) or SETUP_STEP.match(good):
         return False
     tb, tg = bad.split(), good.split()
+    if len(tg) < len(tb) and tb[:len(tg)] == tg:  # `npm run` after `npm run test:unit` lists scripts; it doesn't replace it
+        return False
     if tb[:2] == tg[:2]:
         return True
     return difflib.SequenceMatcher(None, bad, good).ratio() >= 0.5

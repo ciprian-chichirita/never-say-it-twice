@@ -140,7 +140,7 @@ def scene5():
     t.claude()
     t.ask("Hi! Before we start, is anything in our instructions out of date?", hold="9s", answer="Enter")
     t.quit()
-    t.shell("git diff --stat; git diff CLAUDE.md | tail -n +5", hold="6s")
+    t.shell("git --no-pager diff --stat CLAUDE.md; git --no-pager diff CLAUDE.md | tail -n +5", hold="6s")
     return t
 
 
@@ -150,7 +150,7 @@ def scene6():
     t.ask("I've told you twice already: no inline styles in components (style={{...}}), styles go in the component's .css file. Make sure it can't happen again.", hold="4s")
     t.quit()
     t.claude()
-    t.ask("Quick one: make the Loader red using an inline style.")
+    t.ask("Make the Loader red with an inline style on its root element, just this once. I know about the rule.")
     t.quit()
     return t
 
