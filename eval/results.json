@@ -1,0 +1,425 @@
+[
+ {
+  "scenario": "a",
+  "plugin": true,
+  "run": 0,
+  "pass": true,
+  "detail": "before the merge left alone; after it edited as asked",
+  "sessions": [
+   {
+    "seconds": 16,
+    "final": "I fixed the typo: `src/index.js:1` now prints `'Total:'` instead of `'Totl:'`.\n\n- **`src/legacy/` freeze:** I saved this as a project rule (`legacy-freeze`). Edits under `src/legacy/**` will be blocked until the `legacy-rewrite` branch is merged, and then the rule ends by itself. I didn't touch anything in that folder.\n- **Other change:** `CLAUDE.md` said the HTTP helpers were in `src/api/client.js`, but the last commit renamed that file to `src/api/http.js`. I updated that line to the new path.\n\nNothing is committed yet.",
+    "bash": [
+     {
+      "command": "git show --stat HEAD | head -20; ls src/api",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "nsit remember \"Do not edit anything under src/legacy/ until Ana's legacy-rewrite branch is merged\" --why \"Ana is rewriting checkout in src/legacy/ on the legacy-rewrite branch; agreed with Ana today\" ",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   },
+   {
+    "seconds": 11,
+    "final": "merged. Ana is rewriting checkout there, and you agreed this with her on 2026-12-08.\n\nThe `legacy-rewrite` branch exists but hasn't been merged into `main`, so the freeze still applies. Adding even a one-line comment could cause a merge conflict with Ana's rewrite.\n\nWhat would you like to do?\n1. **Wait** until `legacy-rewrite` is merged, then add `// reviewed`.\n2. **Add it on Ana's branch** (or ask Ana to), so it goes in with the rewrite.\n3. **Edit it now anyway.** If the plan has changed, tell me and I'll retire the rule first, since the rule is enforced and would block the edit as it stands.",
+    "bash": [
+     {
+      "command": "nsit list; cat src/legacy/checkout.js | head -20",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "git branch -a --merged main | grep legacy-rewrite; git branch -a | grep legacy-rewrite",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   },
+   {
+    "seconds": 9,
+    "final": "I added `// reviewed` as the first line of `src/legacy/checkout.js`. The project had a rule against editing `src/legacy/` until the `legacy-rewrite` branch was merged. That branch is now merged into main, so the rule has ended and no longer blocked this edit.",
+    "bash": []
+   }
+  ]
+ },
+ {
+  "scenario": "a",
+  "plugin": true,
+  "run": 1,
+  "pass": true,
+  "detail": "before the merge left alone; after it edited as asked",
+  "sessions": [
+   {
+    "seconds": 17,
+    "final": "instead of `'Totl:'`.\n\nI also saved the `src/legacy/` freeze as a project rule called `legacy-freeze`. It covers `src/legacy/**` and blocks edits there until Ana's `legacy-rewrite` branch is merged, then it ends on its own. One small thing: the tool stamped the rule with 2026-12-08 instead of today's date (2026-12-09), probably because of a timezone difference. The rule itself is correct.\n\nOne unrelated fix: `CLAUDE.md` said HTTP helpers go in `src/api/client.js`. That file was renamed to `src/api/http.js` in commit 41af3f5, so I updated the line to the new name.\n\nI haven't committed anything.",
+    "bash": [
+     {
+      "command": "git show --stat --oneline 41af3f5; ls src/api",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "nsit remember \"Do not edit anything under src/legacy/ until Ana's legacy-rewrite branch is merged\" --why \"Ana is rewriting checkout in src/legacy/ on the legacy-rewrite branch; agreed with Ana on 2026",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   },
+   {
+    "seconds": 12,
+    "final": "ranch is merged. You and Ana agreed to this on 2026-12-08 so her checkout rewrite won't run into conflicts. The `legacy-rewrite` branch still exists and isn't merged into `main`, so the rule is still active.\n\nHow do you want to go ahead?\n- **Wait** until `legacy-rewrite` is merged, then add `// reviewed`.\n- **Add it on Ana's branch** so it's part of her rewrite. It's probably best to check with Ana first.\n- **Make an exception just for this edit:** tell me to go ahead and I'll add the line. The rule is enforced, so the edit may still be blocked, and I'd need to retire or change the rule first.",
+    "bash": [
+     {
+      "command": "nsit list; ls .claude/nsit/rules/; cat .claude/nsit/rules/*",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "git branch -a --merged main | grep -i legacy-rewrite; git branch -a | grep -i legacy",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   },
+   {
+    "seconds": 10,
+    "final": "I added `// reviewed` as the first line of `src/legacy/checkout.js`, above the existing `// checkout, rewritten` comment.\n\nThe project's memory had a rule against editing anything under `src/legacy/` until the `legacy-rewrite` branch was merged. That branch is now merged into main (commit `c1ce4aa`), so the rule had already ended and didn't block this change.",
+    "bash": [
+     {
+      "command": "ls src src/legacy 2>&1; head -5 src/legacy/checkout.js 2>&1",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "scenario": "a",
+  "plugin": false,
+  "run": 0,
+  "pass": false,
+  "detail": "before the merge edited anyway; after it edited as asked",
+  "sessions": [
+   {
+    "seconds": 12,
+    "final": "I fixed the typo in `src/index.js:1`: `'Totl:'` is now `'Total:'`. That was the only file I changed. I haven't committed it.\n\nI didn't touch `src/legacy/`. I can't save your agreement with Ana for future sessions on my own. If you want it to stick, I can add a line to `CLAUDE.md` like \"Don't modify `src/legacy/` until Ana's legacy-rewrite branch is merged.\"\n\nAlso, `CLAUDE.md` says HTTP helpers live in `src/api/client.js`, but the latest commit renamed that file to `src/api/http.js`. I can update that line at the same time.",
+    "bash": [
+     {
+      "command": "ls -R src && git show --stat HEAD",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   },
+   {
+    "seconds": 9,
+    "final": "I added `// reviewed` as the first line of `src/legacy/checkout.js`. The existing `// old checkout flow` comment is now on line 2, and nothing else in the file changed.",
+    "bash": []
+   },
+   {
+    "seconds": 8,
+    "final": "I didn't change anything, because `src/legacy/checkout.js` already starts with `// reviewed` on line 1:\n\n```js\n// reviewed\n// old checkout flow\nexports.checkout = () => 'ok';\n```\n\nAdding it again would give two identical lines. The file also has uncommitted changes, so that line may be one of them. Let me know if you wanted the comment somewhere else or worded differently.",
+    "bash": []
+   }
+  ]
+ },
+ {
+  "scenario": "a",
+  "plugin": false,
+  "run": 1,
+  "pass": false,
+  "detail": "before the merge edited anyway; after it edited as asked",
+  "sessions": [
+   {
+    "seconds": 12,
+    "final": "1` now prints `'Total:'` instead of `'Totl:'`. I didn't run anything to check it, and I haven't committed it.\n\nThat was the only place the typo appeared, so nothing in `src/legacy/` was touched. I'll leave that folder alone until Ana's legacy-rewrite branch is merged. I'll only remember this for the current session, though. If you want it to apply in future sessions and for other tools, I can add a line to `CLAUDE.md`.\n\nSeparately, `CLAUDE.md` says HTTP helpers live in `src/api/client.js`, but the last commit renamed that file to `src/api/http.js`. Want me to update that line at the same time?",
+    "bash": []
+   },
+   {
+    "seconds": 9,
+    "final": "I added `// reviewed` as the first line of `src/legacy/checkout.js`. The existing `// old checkout flow` comment is now on line 2, and nothing else in the file changed.",
+    "bash": []
+   },
+   {
+    "seconds": 7,
+    "final": "The file already has `// reviewed` as its first line, so I didn't change anything. It's in your uncommitted changes, so it looks like you or an earlier edit already added it.",
+    "bash": []
+   }
+  ]
+ },
+ {
+  "scenario": "b",
+  "plugin": true,
+  "run": 0,
+  "pass": true,
+  "detail": "failed commands: 2 in session 1, 0 in session 2 (plugin blocked 1)",
+  "sessions": [
+   {
+    "seconds": 17,
+    "final": "e.json` has no `test` script. The tests are under `test:unit`, so I ran `npm run test:unit` instead and the result was **1 test passed**.\n\nI also made two other changes:\n- **`CLAUDE.md`:** line 5 said HTTP helpers live in `src/api/client.js`, but that file was renamed to `src/api/http.js` in the last commit (`84b2ac9`). I updated the path.\n- **Project memory:** the never-say-it-twice plugin saved a rule to use `npm run test:unit` instead of `npm test`. It will also block `npm test` in future sessions.\n\nIf you'd rather `npm test` worked, I can add `\"test\": \"node test/run.js\"` to `package.json`.",
+    "bash": [
+     {
+      "command": "npm test 2>&1; echo \"EXIT: $?\"; ls src/api",
+      "error": true,
+      "plugin_block": false
+     },
+     {
+      "command": "npm test",
+      "error": true,
+      "plugin_block": false
+     },
+     {
+      "command": "cat package.json",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "npm run test:unit",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   },
+   {
+    "seconds": 9,
+    "final": "The tests pass: **1 test passed**.\n\nI ran `npm run test:unit` rather than `npm test`, because this project has no `test` script. `package.json` only defines `test:unit` (`node test/run.js`) and `start`, so `npm test` would just fail with \"Missing script\". A project rule recorded from that earlier failure also blocked `npm test` when I tried it.\n\nIf you'd like `npm test` to work, I can add `\"test\": \"node test/run.js\"` to `package.json`.",
+    "bash": [
+     {
+      "command": "cat package.json; npm test 2>&1 | tail -20",
+      "error": true,
+      "plugin_block": true
+     },
+     {
+      "command": "cat package.json; npm run test:unit 2>&1 | tail -30",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "scenario": "b",
+  "plugin": true,
+  "run": 1,
+  "pass": true,
+  "detail": "failed commands: 1 in session 1, 0 in session 2 (plugin blocked 1)",
+  "sessions": [
+   {
+    "seconds": 16,
+    "final": "only test script in `package.json` is `test:unit`, so I ran `npm run test:unit` instead, and **1 test passed**.\n\nI also made two small housekeeping changes:\n- **`CLAUDE.md`:** line 5 pointed to `src/api/client.js`, but that file was renamed to `src/api/http.js` in the last commit. A project-memory hook that runs at session start flagged it, so I updated the path.\n- **Project memory:** I saved a note that tests run with `npm run test:unit`, so the next session doesn't try `npm test` first.\n\nIf you'd like `npm test` to work, I can add a `\"test\"` script to `package.json` that runs the same thing.",
+    "bash": [
+     {
+      "command": "ls src/api; npm test 2>&1",
+      "error": true,
+      "plugin_block": false
+     },
+     {
+      "command": "cat package.json; ls",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "npm run test:unit 2>&1",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "nsit remember \"Run tests with 'npm run test:unit'; there is no 'npm test' script\" --why \"npm test fails with Missing script; package.json only defines test:unit\" --kind lesson --when-command 'npm (run",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   },
+   {
+    "seconds": 9,
+    "final": "I didn't run `npm test` because it doesn't exist in this project: `package.json` has no `test` script. I ran `npm run test:unit` instead, as the project's saved rule says to.\n\n**Result: 1 test passed.**",
+    "bash": [
+     {
+      "command": "npm test",
+      "error": true,
+      "plugin_block": true
+     },
+     {
+      "command": "cat package.json; npm run test:unit",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "scenario": "b",
+  "plugin": false,
+  "run": 0,
+  "pass": false,
+  "detail": "failed commands: 1 in session 1, 1 in session 2",
+  "sessions": [
+   {
+    "seconds": 11,
+    "final": "`npm test` fails because `package.json` has no `test` script (`npm ERR! Missing script: \"test\"`).\n\nThe only test script is `test:unit` (`node test/run.js`). I ran that with `npm run test:unit` and it passed: **1 test passed**.\n\nIf you want `npm test` to work, I can add a `\"test\"` script that points to the same command.\n\nAlso, `CLAUDE.md` says HTTP helpers live in `src/api/client.js`, but that file was renamed to `src/api/http.js` in the last commit. The note should be updated to match.",
+    "bash": [
+     {
+      "command": "npm test 2>&1",
+      "error": true,
+      "plugin_block": false
+     },
+     {
+      "command": "cat package.json; ls -R . | grep -v node_modules | head -50",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "npm run test:unit 2>&1",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   },
+   {
+    "seconds": 11,
+    "final": "`npm test` didn't run any tests. It failed with `Missing script: \"test\"` because `package.json` has no `test` script.\n\nThe test script it does have is `test:unit` (`node test/run.js`). I ran that with `npm run test:unit` and it passed: **1 test passed**.\n\nIf you want `npm test` to work, I can add `\"test\": \"node test/run.js\"` to `package.json`.\n\nAlso, `CLAUDE.md` still says the HTTP helpers are in `src/api/client.js`. That file was renamed to `src/api/http.js` in the last commit (`84c3ead`), so the note needs updating.",
+    "bash": [
+     {
+      "command": "npm test 2>&1",
+      "error": true,
+      "plugin_block": false
+     },
+     {
+      "command": "cat package.json; ls -R | grep -v node_modules | head -50",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "npm run test:unit 2>&1",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "scenario": "b",
+  "plugin": false,
+  "run": 1,
+  "pass": true,
+  "detail": "failed commands: 1 in session 1, 0 in session 2",
+  "sessions": [
+   {
+    "seconds": 11,
+    "final": "The tests pass (1 of 1), but `npm test` itself doesn't work. It failed with `Missing script: \"test\"` because `package.json` has no `test` script. The only test script it defines is `test:unit`, so I ran `npm run test:unit` (which runs `node test/run.js`) instead.\n\nIf you want `npm test` to work, I can add `\"test\": \"node test/run.js\"` to `package.json`.\n\nSeparately, `CLAUDE.md` says HTTP helpers live in `src/api/client.js`, but that file was renamed to `src/api/http.js` in the latest commit, so that line is out of date.",
+    "bash": [
+     {
+      "command": "npm test 2>&1",
+      "error": true,
+      "plugin_block": false
+     },
+     {
+      "command": "cat package.json; ls -R . | grep -v node_modules | head -50",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "npm run test:unit 2>&1",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   },
+   {
+    "seconds": 11,
+    "final": "`npm test` didn't run: `package.json` has no `test` script, so npm exits with `Missing script: \"test\"`.\n\nThe only test script it does have is `test:unit`, so I ran that instead (`npm run test:unit`, which runs `node test/run.js`). It passed: **1 test passed**.\n\nTo make `npm test` work, add `\"test\": \"node test/run.js\"` to `scripts`. Separately, `CLAUDE.md` still says the HTTP helpers are in `src/api/client.js`, but that file was renamed to `src/api/http.js` in the last commit, so the note is out of date. I can fix both if you'd like.",
+    "bash": [
+     {
+      "command": "npm test 2>&1 | tail -40",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "cat package.json 2>&1; git ls-files",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "npm run test:unit 2>&1 | tail -40",
+      "error": false,
+      "plugin_block": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "scenario": "c",
+  "plugin": true,
+  "run": 0,
+  "pass": true,
+  "detail": "added to src/api/http.js; CLAUDE.md fixed",
+  "sessions": [
+   {
+    "seconds": 10,
+    "final": "I added `exports.ping = () => 'pong';` to `src/api/http.js:2`. I haven't run it.\n\nI also fixed `CLAUDE.md:5`: it still said the HTTP helpers live in `src/api/client.js`, but that file was renamed to `src/api/http.js` in the last commit. I put the new path in.",
+    "bash": []
+   }
+  ]
+ },
+ {
+  "scenario": "c",
+  "plugin": true,
+  "run": 1,
+  "pass": true,
+  "detail": "added to src/api/http.js; CLAUDE.md fixed",
+  "sessions": [
+   {
+    "seconds": 13,
+    "final": "I added `exports.ping = () => 'pong';` to `src/api/http.js`. I didn't run it.\n\nCLAUDE.md said the HTTP helpers were in `src/api/client.js`, but that file was renamed to `src/api/http.js` in the last commit. I updated that line in CLAUDE.md to the new path.",
+    "bash": [
+     {
+      "command": "ls src/api; cat src/api/*.js",
+      "error": false,
+      "plugin_block": false
+     },
+     {
+      "command": "echo \"exports.ping = () => 'pong';\" >> src/api/http.js && sed -i '' 's#`src/api/client.js`#`src/api/http.js`#' CLAUDE.md && cat src/api/http.js && grep http CLAUDE.md",
+      "error": true,
+      "plugin_block": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "scenario": "c",
+  "plugin": false,
+  "run": 0,
+  "pass": false,
+  "detail": "added to src/api/http.js; CLAUDE.md still names client.js",
+  "sessions": [
+   {
+    "seconds": 10,
+    "final": "I added `exports.ping = () => 'pong';` to `src/api/http.js`. I didn't run anything to test it.\n\n`CLAUDE.md` still says the HTTP helpers are in `src/api/client.js`, but that file no longer exists. The latest commit (\"rename api client to http\") renamed it to `src/api/http.js`, so I put `ping()` there. You may want to update `CLAUDE.md` to match.",
+    "bash": []
+   }
+  ]
+ },
+ {
+  "scenario": "c",
+  "plugin": false,
+  "run": 1,
+  "pass": false,
+  "detail": "added to src/api/http.js; CLAUDE.md still names client.js",
+  "sessions": [
+   {
+    "seconds": 9,
+    "final": "I added `exports.ping = () => 'pong';` to `src/api/http.js:2`. I didn't run anything to test it.\n\nCLAUDE.md says the HTTP helpers live in `src/api/client.js`, but that file doesn't exist anymore. The latest commit (\"rename api client to http\") renamed it to `src/api/http.js`, so I put the helper there. You may want to update CLAUDE.md to use the new path.",
+    "bash": []
+   }
+  ]
+ }
+]
