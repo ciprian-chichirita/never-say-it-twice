@@ -90,11 +90,11 @@
   "lines": [
    [
     1,
-    "There is no test:unit script in this project. The command fails, and npm test works."
+    "There is no test:unit script in this project. The command fails, Claude finds the right one, and the lesson goes into project memory."
    ],
    [
-    14,
-    "The plugin saves that as a lesson. Next session, the wrong command is stopped before it runs."
+    12,
+    "Next session, Claude reads the lesson first and goes straight to the command that works."
    ]
   ],
   "scene": 4,
@@ -110,8 +110,12 @@
     "This CLAUDE.md names a file that does not exist, repeats a line, and gives two install commands that contradict each other."
    ],
    [
-    14,
-    "Claude fixes the stale lines in place, and asks which package manager really holds, instead of guessing."
+    10,
+    "Claude fixes the stale line and the duplicate in place, and asks which package manager really holds, instead of guessing."
+   ],
+   [
+    28,
+    "The diff: one line corrected, the duplicate and the contradicting line gone. Nothing added next to the old text."
    ]
   ],
   "scene": 5,
@@ -127,8 +131,12 @@
     "I have had to correct Claude about inline styles before."
    ],
    [
-    14,
-    "Next time, the inline style is blocked before it is written."
+    8,
+    "Because I had to correct it, the rule counts as broken once already."
+   ],
+   [
+    18,
+    "Next session, the inline style is blocked before it is written, with the reason and who decided."
    ]
   ],
   "scene": 6,
