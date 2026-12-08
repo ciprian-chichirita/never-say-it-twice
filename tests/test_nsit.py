@@ -295,20 +295,23 @@ class StopRepeatBreaks(Base):
 
 class Secrets(Base):
     def test_secrets_never_stored(self):
+        # fake values, assembled at runtime so no secret-shaped string sits in this file
+        ant = "sk-" + "ant-" + "abcdefghijklmnopqrstuvwxyz123456"
+        gh = "ghp" + "_" + "abcdefghijklmnopqrstuvwxyz0123456789"
+        bearer = "Bear" + "er " + "abcdefghijklmnop1234567890"
         p = self.p
-        p.hook("UserPromptSubmit", prompt="always use API_KEY=sk-ant-abcdefghijklmnopqrstuvwxyz123456 for staging")
-        p.cli("remember", "Staging uses token ghp_abcdefghijklmnopqrstuvwxyz0123456789 and password=hunter22xyz.", "--why", "x")
-        p.hook("PostToolUseFailure", tool_name="Bash", tool_input={"command": "curl -H 'Authorization: Bearer abcdefghijklmnop1234567890' https://x"},
+        p.hook("UserPromptSubmit", prompt="always use API_KEY=%s for staging" % ant)
+        p.cli("remember", "Staging uses token %s and password=hunter22xyz." % gh, "--why", "x")
+        p.hook("PostToolUseFailure", tool_name="Bash", tool_input={"command": "curl -H 'Authorization: %s' https://x" % bearer},
                error="curl: command not found")
-        p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "wget --header 'Authorization: Bearer abcdefghijklmnop1234567890' https://x"}, tool_response={})
+        p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "curl -sH 'Authorization: %s' https://x" % bearer}, tool_response={})
         kept = p.stored() + p.stored("retired")
-        for f in os.listdir(p.data):
-            for root, _, names in os.walk(os.path.join(p.data, f)) if os.path.isdir(os.path.join(p.data, f)) else []:
-                for n in names:
-                    with open(os.path.join(root, n)) as fh:
-                        kept += fh.read()
-        for s in ("sk-ant-abc", "ghp_abc", "hunter22", "abcdefghijklmnop1234567890"):
-            self.assertNotIn(s, kept)
+        for dirpath, _, names in os.walk(p.data):
+            for n in names:
+                with open(os.path.join(dirpath, n)) as fh:
+                    kept += fh.read()
+        for secret in (ant[:12], gh[:12], "hunter22", bearer[7:]):
+            self.assertNotIn(secret, kept)
 
 
 class CliSafety(Base):
