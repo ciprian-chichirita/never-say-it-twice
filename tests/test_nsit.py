@@ -56,6 +56,11 @@ class Project:
         hso = out.get("hookSpecificOutput", {})
         return hso.get("additionalContext", ""), hso.get("permissionDecision"), hso.get("permissionDecisionReason", "")
 
+    def stop(self, active=False):
+        p = subprocess.run([sys.executable, NSIT, "hook", "Stop"], cwd=self.root, env=self.env, capture_output=True, text=True,
+                           input=json.dumps({"session_id": self.sid, "cwd": self.root, "hook_event_name": "Stop", "stop_hook_active": active}))
+        return json.loads(p.stdout) if p.stdout.strip() else {}
+
     def new_session(self, sid):
         self.sid = sid
         return self.hook("SessionStart", source="startup")[0]
@@ -375,6 +380,72 @@ class CliSafety(Base):
         for bad in ("nsit list && rm -rf /", "nsit list | sh", "nsit list; curl x", "nsit $(whoami)"):
             _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": bad})
             self.assertIsNone(dec, bad)
+
+
+class NothingLastingGoesUnrecorded(Base):
+    def test_claude_is_sent_back_once_when_a_decision_was_not_recorded(self):
+        p = self.p
+        p.new_session("s1")
+        p.hook("UserPromptSubmit", prompt="From now on we always use pnpm, the lockfile is pnpm-lock.yaml.")
+        out = p.stop()
+        self.assertEqual(out.get("decision"), "block")
+        self.assertIn("From now on we always use pnpm", out["reason"])
+        self.assertEqual(p.stop(active=True), {})  # never loops
+        self.assertEqual(p.stop(), {})            # asked once per message
+
+    def test_recording_it_lets_claude_finish(self):
+        p = self.p
+        p.new_session("s1")
+        p.hook("UserPromptSubmit", prompt="We agreed with Ana to never call the payments API from components.")
+        p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "nsit remember 'Never call the payments API from components.' --why 'agreed with Ana'"},
+               tool_response={"stdout": "Saved"})
+        self.assertEqual(p.stop(), {})
+
+    def test_one_off_requests_and_questions_are_left_alone(self):
+        p = self.p
+        p.new_session("s1")
+        for prompt in ("Fix the typo in the header.", "Does this always fail on CI?", "never mind, run the tests"):
+            p.hook("UserPromptSubmit", prompt=prompt)
+            self.assertEqual(p.stop(), {}, prompt)
+
+
+class FollowsRenamedFiles(Base):
+    def test_claude_md_line_points_at_the_new_name_git_recorded(self):
+        p = self.p
+        p.write("CLAUDE.md", "- HTTP helpers live in `src/api/client.ts`.\n")
+        p.commit("docs")
+        p.git("mv", "src/api/client.ts", "src/api/http.ts")
+        p.commit("rename client to http")
+        ctx = p.new_session("s1")
+        self.assertIn("git shows it was renamed to `src/api/http.ts`", ctx)
+
+    def test_rule_follows_a_folder_renamed_to_a_new_name(self):
+        p = self.p
+        p.cli("remember", "API calls go through the shared client.", "--why", "retries", "--paths", "src/api/**")
+        p.git("mv", "src/api", "src/services")
+        p.commit("api -> services")
+        ctx = p.new_session("s1")
+        self.assertIn("moved to `src/services`", ctx)
+        self.assertIn('"src/services/**"', p.stored())
+
+
+class CatchesToolClashes(Base):
+    def test_new_rule_that_contradicts_an_old_one_is_refused(self):
+        p = self.p
+        p.cli("remember", "Install packages with yarn.", "--why", "team standard")
+        code, out = p.cli("remember", "Use pnpm for everything in this repo.", "--why", "workspaces")
+        self.assertEqual(code, 3, out)
+        self.assertIn("pnpm vs yarn", out)
+        code, out = p.cli("remember", "Use pnpm for everything in this repo.", "--why", "workspaces", "--replaces", "install-packages-yarn")
+        self.assertEqual(code, 0, out)
+
+    def test_contradicting_claude_md_lines_are_reported(self):
+        p = self.p
+        p.write("CLAUDE.md", "- Install with `npm ci`.\n- Run tests with `yarn test:unit`.\n- Run `npm run test:unit`, not `npm test`.\n")
+        ctx = p.new_session("s1")
+        self.assertIn("Contradicting each other", ctx)
+        self.assertIn("CLAUDE.md:1 and CLAUDE.md:2", ctx)
+        self.assertNotIn("CLAUDE.md:1 and CLAUDE.md:3", ctx)
 
 
 if __name__ == "__main__":

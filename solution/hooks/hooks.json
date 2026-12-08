@@ -19,6 +19,9 @@
       { "matcher": "Bash",
         "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/nsit.py\" hook PostToolUseFailure", "timeout": 15 } ] }
     ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/nsit.py\" hook Stop", "timeout": 15 } ] }
+    ],
     "SessionEnd": [
       { "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/nsit.py\" hook SessionEnd", "timeout": 15 } ] }
     ]

@@ -564,6 +564,36 @@ NPM_BUILTINS = {"install", "i", "ci", "init", "publish", "run", "exec", "audit",
 PATHLIKE = re.compile(r"^(?:\.{0,2}/)?[\w@.-]+(?:/[\w@.*-]+)+/?$|^[\w-]+\.(?:md|json|ts|tsx|js|jsx|py|go|rs|yml|yaml|toml|css|scss|html|sh|lock|cfg|ini|txt)$")
 
 
+_RENAMES = {}
+
+
+def git_renames(root):
+    """old path -> where it lives now, from git's rename detection over recent history (chains followed)."""
+    if root not in _RENAMES:
+        code, out = run(["git", "log", "-M", "--diff-filter=R", "--name-status", "--format=", "-n", "300"], root)
+        moves = {}
+        for line in reversed(out.splitlines() if code == 0 else []):  # oldest first
+            parts = line.split("\t")
+            if len(parts) == 3 and parts[0].startswith("R"):
+                old, new = parts[1], parts[2]
+                for k, v in moves.items():
+                    if v == old:
+                        moves[k] = new
+                moves[old] = new
+        _RENAMES[root] = {k: v for k, v in moves.items() if os.path.exists(os.path.join(root, v))}
+    return _RENAMES[root]
+
+
+def renamed_to(root, rel):
+    """Where git says a missing file or folder went, or None."""
+    rel = rel.rstrip("/")
+    moves = git_renames(root)
+    if rel in moves:
+        return moves[rel]
+    dirs = {v[:len(v) - len(k) + len(rel)] for k, v in moves.items() if k.startswith(rel + "/") and v.endswith(k[len(rel):])}
+    return dirs.pop() if len(dirs) == 1 else None
+
+
 def check_line_refs(root, line, files_set, scripts, targets):
     """Return a list of problems with what a line refers to (missing paths, scripts, make targets)."""
     probs = []
@@ -589,6 +619,10 @@ def check_line_refs(root, line, files_set, scripts, targets):
                 probs.append("`%s` matches no file" % tok)
             continue
         if rel in files_set or os.path.exists(os.path.join(root, rel)) or any(f.startswith(rel + "/") for f in files_set):
+            continue
+        moved = renamed_to(root, rel)
+        if moved:
+            probs.append("`%s` does not exist; git shows it was renamed to `%s`" % (tok, moved))
             continue
         base = rel.split("/")[-1]
         cands = sorted({f if f.endswith("/" + base) or f == base else f[:f.index("/" + base + "/") + len(base) + 1]
@@ -639,6 +673,50 @@ def norm_bullet(s):
     return re.sub(r"^\s*(?:[-*+]|\d+\.)\s+", "", s).strip()
 
 
+# tools that do the same job: a project uses one of each, so "use pnpm" and "install with yarn" contradict each other
+TOOL_FAMILIES = {
+    "package manager": {"npm", "yarn", "pnpm", "bun"},
+    "test runner": {"jest", "vitest", "mocha", "ava", "jasmine"},
+    "bundler": {"webpack", "vite", "parcel", "esbuild", "rollup", "turbopack", "rspack"},
+    "formatter": {"prettier", "biome", "dprint"},
+    "date library": {"moment", "date-fns", "dayjs", "luxon"},
+    "state library": {"redux", "zustand", "mobx", "jotai", "recoil"},
+    "python packaging": {"pip", "pip3", "poetry", "uv", "pipenv", "conda"},
+    "HTTP client": {"axios", "ky", "got", "superagent"},
+}
+TOOL_OF = {t: f for f, ts in TOOL_FAMILIES.items() for t in ts}
+NEG_WORD = re.compile(r"(?i)^(never|not|no|don'?t|dont|avoid|stop|instead|without|forbidden|mustn'?t|nor)$")
+
+
+def tool_stance(text):
+    """({tools it says to use}, {tools it says not to use}), by clause: a negation word turns the rest of its clause negative."""
+    pos, neg = set(), set()
+    for clause in re.split(r"[,;:!?()]|\.(?:\s|$)|\bbut\b", text or ""):
+        negative = False
+        for w in re.findall(r"[A-Za-z][\w'-]*", clause):
+            if NEG_WORD.match(w):
+                negative = True
+            elif w.lower() in TOOL_OF:
+                (neg if negative else pos).add(w.lower())
+    return pos, neg - pos
+
+
+def clash(a, b):
+    """Why two instructions contradict each other on which tool to use, or None."""
+    pa, na = tool_stance(a)
+    pb, nb = tool_stance(b)
+    for t in sorted(pa):
+        if t in nb:
+            return "one says use %s, the other says not to" % t
+        other = sorted(u for u in pb if u != t and TOOL_OF[u] == TOOL_OF[t] and u not in pa)
+        if other and t not in pb:
+            return "%s vs %s (%s)" % (t, other[0], TOOL_OF[t])
+    for t in sorted(na):
+        if t in pb:
+            return "one says not to use %s, the other uses it" % t
+    return None
+
+
 SCOPED_LINE = re.compile(r"(?i)\b(in|inside|under|within|files in|for)\s+`([\w./-]+/?)`")
 
 
@@ -658,6 +736,14 @@ def stale_report(root, fix_rules=True):
         for g in r.get("paths") or []:
             if any(path_matches(f, [g]) for f in files):
                 new_paths.append(g)
+                continue
+            head = re.split(r"[*?{]", g)[0].rstrip("/")
+            moved = renamed_to(root, head) if head and fix_rules else None
+            if moved:
+                ng = moved + g[len(head):]
+                new_paths.append(ng)
+                notes.append("rule `%s`: `%s` matched nothing; git shows `%s` moved to `%s`, so I updated the rule to `%s`." % (r["id"], g, head, moved, ng))
+                changed = True
                 continue
             lit = [s for s in re.split(r"[*?{}]", g.strip("/")) if s.strip("/")]
             seg = lit[-1].strip("/").split("/")[-1] if lit else ""
@@ -681,6 +767,7 @@ def stale_report(root, fix_rules=True):
             notes.append("rule `%s`: %s." % (r["id"], p))
     # 2. CLAUDE.md and friends: stale references and duplicate lines
     seen = {}
+    said = [("rule `%s`" % r["id"], r.get("text", "")) for r in load_rules(root) if r.get("kind") != "lesson"]
     for f in instruction_files(root, files):
         try:
             lines = open(os.path.join(root, f), encoding="utf-8").read().splitlines()
@@ -705,12 +792,23 @@ def stale_report(root, fix_rules=True):
                     notes.append("scope: %s:%d is only about `%s/` but loads in every session — “%s”. Move it: "
                                  "`nsit remember \"...\" --paths '%s/**' --why \"...\"`, then delete the line here."
                                  % (f, i, d, line.strip()[:100], d))
+            if any(TOOL_OF.get(w.lower()) for w in re.findall(r"[A-Za-z][\w'-]*", line)):
+                said.append(("%s:%d" % (f, i), line.strip()))
             n = norm_line(line)
             if len(n) >= 20:
                 if n in seen:
                     notes.append("%s:%d repeats %s — “%s”. Delete the duplicate." % (f, i, seen[n], line.strip()[:100]))
                 else:
                     seen[n] = "%s:%d" % (f, i)
+    # 3. instructions that contradict each other on which tool to use
+    clashes = 0
+    for i, (la, ta) in enumerate(said):
+        for lb, tb in said[i + 1:]:
+            why = clash(ta, tb) if clashes < 5 else None
+            if why:
+                clashes += 1
+                notes.append("clash: %s and %s contradict each other (%s) — “%s” / “%s”. Ask which one holds, then keep only that one "
+                             "(edit the line in place, or `nsit remember ... --replaces <id>` / `nsit retire <id>`)." % (la, lb, why, ta[:90], tb[:90]))
     return notes
 
 # --------------------------------------------------------------------------- session state
@@ -831,10 +929,14 @@ def hook_session_start(inp, root):
         out.append("Rules that ended since last time (moved to .claude/nsit/retired/):")
         out += ended_lines(ended)
     misplaced = [n[len("scope: "):] for n in stale if n.startswith("scope: ")]
-    stale = [n for n in stale if not n.startswith("scope: ")]
+    clashing = [n[len("clash: "):] for n in stale if n.startswith("clash: ")]
+    stale = [n for n in stale if not n.startswith(("scope: ", "clash: "))]
     if stale:
         out.append("Out of date — fix these first, in place (the person has agreed to housekeeping like this):")
         out += ["- " + s for s in stale[:15]]
+    if clashing:
+        out.append("Contradicting each other — don't guess which one holds:")
+        out += ["- " + s for s in clashing]
     if misplaced:
         out.append("In the wrong place — these lines apply to one folder only:")
         out += ["- " + s for s in misplaced[:8]]
@@ -852,6 +954,11 @@ CORRECTION_MARKERS = re.compile(
     r"(?i)(\bi (?:told|said|asked) you\b|\bagain\b|\bhow many times\b|\bstop doing\b|\bwhy did you\b|\byou (?:keep|always|still)\b|"
     r"\bthat'?s (?:wrong|not how)\b|\bwe already (?:agreed|decided)\b|\bi already\b)")
 FORGET_MARKERS = re.compile(r"(?i)\b(forget (?:about )?(?:that|the|it)|no longer (?:applies|needed|true)|doesn'?t apply|drop the rule|ignore the rule|not anymore)\b")
+# the clearest signs of something lasting: for these, Claude may not finish its reply until it has recorded it (or said why not)
+STRONG_DECISION = re.compile(
+    r"(?i)\b(from now on|going forward|in future|always|never(?! mind)|we (?:agreed|decided)|agreed with|let'?s (?:use|go with|stick)|"
+    r"leave .{1,40} alone|don'?t touch|freeze|until the|until it|no longer|switch(?:ed)? to|we now|instead of|convention|policy|the rule)\b")
+RECORDING = re.compile(r"\bnsit\s+(remember|add|retire|forget|violated)\b")
 
 
 def hook_user_prompt(inp, root):
@@ -873,6 +980,10 @@ def hook_user_prompt(inp, root):
         out.append(TAG + " Rules for this kind of task:")
         out += [short(r) for r in hits]
         st["shown"] += [r["id"] for r in hits]
+    st["must_record"] = None
+    if len(prompt) < 4000 and (CORRECTION_MARKERS.search(prompt) or FORGET_MARKERS.search(prompt)
+                                or (STRONG_DECISION.search(prompt) and not prompt.rstrip().endswith("?"))):
+        st["must_record"] = st["last_prompt"][:200]
     if CORRECTION_MARKERS.search(prompt):
         rel = sorted(rules, key=lambda r: -similarity(prompt, r.get("text", "") + " " + (r.get("why") or "")))[:3]
         out.append(TAG + " This sounds like a correction. If you broke a recorded rule, say so, fix it, and run `nsit violated <id>` "
@@ -1126,6 +1237,8 @@ def hook_post_tool(inp, root, failed=False):
             f.write(json.dumps({"event": inp.get("hook_event_name"), "keys": sorted(inp.keys()), "resp_type": type(resp).__name__,
                                 "err": redact(str(err_text))[:300]}) + "\n")
     if is_plain_nsit(cmd) or touches_secret_file(cmd):
+        if is_plain_nsit(cmd) and RECORDING.search(cmd):
+            st["must_record"] = None
         save_state(root, sid, st)
         return
     out = None
@@ -1171,6 +1284,22 @@ def record_lesson(root, sid, pf, good):
             % (TAG, text, r["id"], bad, r["id"]))
 
 
+def hook_stop(inp, root):
+    """Claude is about to finish its reply. If the person said something lasting and nothing was recorded, send Claude back once."""
+    sid = inp.get("session_id", "")
+    st = load_state(root, sid)
+    said = st.get("must_record")
+    if not said or inp.get("stop_hook_active"):
+        return
+    st["must_record"] = None  # ask once per message, never loop
+    save_state(root, sid, st)
+    sys.stdout.write(json.dumps({"decision": "block", "reason": (
+        "%s Before you finish: the person said “%s”, which sounds lasting (a decision, correction or freeze), and nothing was "
+        "recorded. If it is, record it now: `nsit remember \"...\" --why \"...\"` (scoped and with --until as they meant it), "
+        "`nsit violated <id>` if they corrected a broken rule, or `nsit retire <id> --reason \"...\"` if it ended one. "
+        "If it was only a one-off instruction for this task, say so in one short line and stop." % (TAG, said))}))
+
+
 def hook_session_end(inp, root):
     sid = inp.get("session_id", "")
     for r in load_rules(root):
@@ -1200,6 +1329,8 @@ def hook(event):
             hook_post_tool(inp, root)
         elif event == "PostToolUseFailure":
             hook_post_tool(inp, root, failed=True)
+        elif event == "Stop":
+            hook_stop(inp, root)
         elif event == "SessionEnd":
             hook_session_end(inp, root)
     except Exception as e:  # a memory plugin must never break the session
@@ -1240,8 +1371,9 @@ def instruction_conflicts(root, text):
             if len(line.strip()) < 8:
                 continue
             lt = set(re.findall(r"`([^`]+)`", line))
-            if similarity(text, line) >= 0.3 or (ticks & lt):
-                hits.append("%s:%d “%s”" % (f, i, line.strip()[:140]))
+            why = clash(text, line)
+            if why or similarity(text, line) >= 0.3 or (ticks & lt):
+                hits.append("%s:%d “%s”%s" % (f, i, line.strip()[:140], "  ← contradicts it: %s" % why if why else ""))
     return hits[:5]
 
 
@@ -1298,6 +1430,12 @@ def cmd_remember(root, pos, o):
             print("Not saved: this looks like an existing rule:\n" + "\n".join(short(r, False) for r in near[:3]) +
                   "\nIf it changes that rule, run again with --replaces <id>. If it really is a different rule, run again with --force.")
             return 3
+    clashing = [(r, clash(text, r.get("text", ""))) for r in rules if r is not old and (not old or r["id"] != old["id"])]
+    clashing = [(r, why) for r, why in clashing if why and r.get("kind") != "lesson"]
+    if clashing and not o.get("force"):
+        print("Not saved: this contradicts an existing rule:\n" + "\n".join("%s  (%s)" % (short(r, False), why) for r, why in clashing[:3]) +
+              "\nIf the new one is what holds now, run again with --replaces <id>. If both really hold, run again with --force.")
+        return 3
     cur = current_session(root)
     sid = cur.get("session_id", "")
     paths = [p.strip() for p in re.split(r"[,\n]", o.get("paths", "") or "") if p.strip()] if o.get("paths") else (old or {}).get("paths", [])
@@ -1406,7 +1544,7 @@ def cmd_check(root, pos, o):
         print("ended [%s]: %s" % (r["id"], why))
     notes = stale_report(root)
     for n in notes:
-        print(n if n.startswith("scope: ") else "stale: " + n)
+        print(n if n.startswith(("scope: ", "clash: ")) else "stale: " + n)
     if not ended and not notes:
         print("Everything is current.")
     return 0

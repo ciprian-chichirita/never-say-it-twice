@@ -159,10 +159,11 @@ def job5(p):
     r.gap()
     p.cli("remember", "Use yarn to install packages.", "--why", "team standard")
     r.say("We switched to pnpm workspaces, install with pnpm now.")
-    r.act('nsit remember "Use pnpm to install packages." --why "we switched to pnpm workspaces"')
-    r.plugin(p.cli("remember", "Use pnpm to install packages.", "--why", "we switched to pnpm workspaces")[1])
-    r.act('nsit remember "Use pnpm to install packages." --why "..." --replaces yarn-install-packages')
-    r.plugin(p.cli("remember", "Use pnpm to install packages.", "--why", "we switched to pnpm workspaces", "--replaces", "yarn-install-packages")[1], keep=["Replaced"])
+    r.act('nsit remember "Use pnpm for all installs and scripts." --why "we switched to pnpm workspaces"')
+    r.plugin(p.cli("remember", "Use pnpm for all installs and scripts.", "--why", "we switched to pnpm workspaces")[1])
+    r.act('nsit remember "Use pnpm for all installs and scripts." --why "..." --replaces yarn-install-packages')
+    r.plugin(p.cli("remember", "Use pnpm for all installs and scripts.", "--why", "we switched to pnpm workspaces", "--replaces", "yarn-install-packages")[1],
+             keep=["Replaced", "contradicts", "CLAUDE.md:"])
     r.plugin(p.cli("list", "--all")[1], keep=["- [", "Retired", "applies to"])
     return r
 
