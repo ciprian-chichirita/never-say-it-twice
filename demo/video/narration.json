@@ -8,15 +8,15 @@
   "lines": [
    [
     1,
-    "Add the marketplace from GitHub, then install the plugin. Here it is scoped to this one project."
+    "Install: add the marketplace from GitHub, then the plugin. Here it is scoped to one project."
    ],
    [
-    17,
-    "It adds three slash commands, but you rarely need them."
+    21,
+    "It adds a few slash commands."
    ],
    [
-    26,
-    "You just talk. When you decide something lasting, Claude records it, and the plugin brings it back where it applies."
+    29,
+    "Then you just talk. Decisions get recorded, and come back where they apply."
    ]
   ]
  },
@@ -31,11 +31,11 @@
    ],
    [
     8,
-    "Claude saves it as a project rule, with Ana, the date and the reason."
+    "Claude saves it as a project rule: who, when, and why."
    ],
    [
     17,
-    "Next morning, a fresh session: Claude still knows what was agreed, who decided it, and why."
+    "Next morning, a fresh session: Claude still knows."
    ]
   ],
   "scene": 1,
@@ -48,19 +48,19 @@
   "lines": [
    [
     1,
-    "The Modal is frozen until Ana's redesign branch is merged."
+    "The Modal is frozen until Ana's branch is merged."
    ],
    [
     13,
-    "In a new session, the edit is refused, with the reason and who decided it."
+    "Next session, the edit is refused, with the reason."
    ],
    [
     22,
-    "Then Ana's branch gets merged."
+    "Ana's branch gets merged."
    ],
    [
     30,
-    "Next session the rule has ended by itself, and the same edit goes through."
+    "The rule ends by itself, and the edit goes through."
    ]
   ],
   "scene": 2,
@@ -76,8 +76,8 @@
     "This rule is only about the Button folder."
    ],
    [
-    17,
-    "The Checkbox is not affected. In the Button, Claude keeps the hex value out and uses the theme variable instead, because of the rule."
+    16,
+    "The Checkbox is untouched by it. In the Button, Claude uses the theme variable instead of my hex value."
    ]
   ],
   "scene": 3,
@@ -90,11 +90,11 @@
   "lines": [
    [
     1,
-    "There is no test:unit script in this project. The command fails, Claude finds the right one, and the lesson goes into project memory."
+    "There is no test:unit script here. It fails, Claude finds the right command, and the lesson is saved."
    ],
    [
     12,
-    "Next session, Claude reads the lesson first and goes straight to the command that works."
+    "Next session, Claude goes straight to the command that works."
    ]
   ],
   "scene": 4,
@@ -107,15 +107,15 @@
   "lines": [
    [
     1,
-    "This CLAUDE.md names a file that does not exist, repeats a line, and gives two install commands that contradict each other."
+    "This CLAUDE.md has a missing file, a duplicate, and two install commands that contradict each other."
    ],
    [
     10,
-    "Claude fixes the stale line and the duplicate in place, and asks which package manager really holds, instead of guessing."
+    "Claude fixes them in place, and asks which package manager holds, instead of guessing."
    ],
    [
     28,
-    "The diff: one line corrected, the duplicate and the contradicting line gone. Nothing added next to the old text."
+    "The diff: fixed in place. Nothing added next to the old text."
    ]
   ],
   "scene": 5,
@@ -132,11 +132,11 @@
    ],
    [
     8,
-    "Because I had to correct it, the rule counts as broken once already."
+    "So the rule counts as broken once already."
    ],
    [
-    18,
-    "Next session, the inline style is blocked before it is written, with the reason and who decided."
+    14,
+    "Next session, the inline style is blocked before it is written."
    ]
   ],
   "scene": 6,

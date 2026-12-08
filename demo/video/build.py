@@ -14,19 +14,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 GIFS = os.path.join(HERE, "..", "gifs")
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-VOICE, RATE = "Daniel", "185"
+VOICE, RATE = "Daniel", "195"
 W, H, STRIP = 1400, 860, 120     # terminal size from record.py, plus the subtitle strip under it
 FPS = 30
+SPEED = float(os.environ.get("NSIT_SPEED", "1.6"))  # the terminal footage plays this much faster; the voice does not
+CARD = 2.2                                          # seconds for each job's title card
 
 # (seconds into the scene, what is said and shown). Times are placed by hand after watching each recording.
 TITLE = ("Never say it twice", "A Claude Code plugin that gives Claude a project memory",
-         "Never say it twice: a Claude Code plugin that gives Claude a project memory. "
-         "Everything you will see is a real Claude Code session on a public React project. Only the waiting is cut.")
+         "Never say it twice: a project memory for Claude Code. Every scene is a real session. Only the waiting is cut.")
 SCENES = json.load(open(os.path.join(HERE, "narration.json")))
 OUTRO = ("Rules live in the repo, as plain Markdown",
          "who · when · why · where · until · how often broken — no secrets, no model or network calls",
-         "Rules live in the repo, as plain Markdown you can review. Secrets are never kept, and the plugin makes no model "
-         "or network calls. Never say it twice.")
+         "Rules live in the repo as plain Markdown. No secrets kept, no model or network calls. Never say it twice.")
 
 
 def run(*a):
@@ -75,37 +75,54 @@ def card_png(title, sub, path, tmp, kicker=""):
 def card_clip(title, sub, speech, path, tmp, kicker=""):
     png, wav = path + ".png", path + ".wav"
     card_png(title, sub, png, tmp, kicker)
-    d = speak(speech, wav) + 0.8
+    if speech:
+        d = speak(speech, wav) + 0.8
+    else:  # a silent card: the scene's first line introduces it
+        d = CARD
+        run("ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "%.2f" % d, wav)
     run("ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-i", png, "-i", wav, "-filter_complex", "[1:a]apad[a]",
         "-map", "0:v", "-map", "[a]", "-t", "%.2f" % d, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS),
         "-c:a", "aac", "-ar", "48000", path)
 
 
 def scene_clip(n, scene, path, tmp):
-    """The recording, with the narration lines spoken at their times and shown as subtitles in the strip below."""
+    """The recording, with each narration line spoken at its moment and shown as a subtitle in the strip below. When a
+    line needs longer than the footage gives it, that frame is held until the line ends, so voice and picture stay in step."""
     src = os.path.join(OUT, "scene%d.mp4" % n)
+    vd = duration(src) / SPEED
     lines = []
-    t_free = 0.0
     for i, (t, text) in enumerate(scene["lines"]):
         wav = os.path.join(tmp, "s%d_%d.wav" % (n, i))
         png = os.path.join(tmp, "s%d_%d.png" % (n, i))
-        d = speak(text, wav)
+        lines.append((min(float(t) / SPEED, vd), speak(text, wav) + 0.4, wav, png))
         subtitle_png(text, png, tmp)
-        start = max(float(t), t_free)  # never talk over the previous line
-        lines.append((start, d, wav, png))
-        t_free = start + d + 0.4
-    vd = duration(src)
-    total = max(vd, t_free + 1.0)
+    # segments of footage: [0, first line), then one per line, each held long enough for its line
+    cuts = [0.0] + [l[0] for l in lines] + [vd]
+    segs = []  # (footage start, footage end, hold, line index or None)
+    if cuts[1] > 0.05:
+        segs.append((0.0, cuts[1], 0.0, None))
+    for i, (start, need, _, _) in enumerate(lines):
+        a, b = start, cuts[i + 2]
+        segs.append((a, b, max(0.0, need - (b - a)), i))
+    segs[-1] = segs[-1][:2] + (segs[-1][2] + 1.0,) + segs[-1][3:]  # a last moment to read
     inputs = ["-i", src]
     for _, _, wav, png in lines:
         inputs += ["-i", wav, "-loop", "1", "-framerate", str(FPS), "-i", png]
-    f = ["[0:v]tpad=stop_mode=clone:stop_duration=%.2f,pad=%d:%d:0:0:color=0x0b0b0b[v0]" % (total - vd + 0.1, W, H + STRIP)]
+    f = ["[0:v]setpts=PTS/%s,split=%d%s" % (SPEED, len(segs), "".join("[c%d]" % k for k in range(len(segs))))]
+    for k, (a, b, hold, _) in enumerate(segs):
+        f.append("[c%d]trim=start=%.3f:end=%.3f,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=%.3f[g%d]" % (k, a, b, hold, k))
+    f.append("%sconcat=n=%d:v=1:a=0,pad=%d:%d:0:0:color=0x0b0b0b[v0]" % ("".join("[g%d]" % k for k in range(len(segs))), len(segs), W, H + STRIP))
+    t, at = 0.0, {}
+    for a, b, hold, li in segs:
+        if li is not None:
+            at[li] = (t, t + (b - a) + hold)
+        t += (b - a) + hold
+    total = t
     audio = []
-    for i, (start, d, _, _) in enumerate(lines):
-        a, p = 1 + 2 * i, 2 + 2 * i
-        end = lines[i + 1][0] if i + 1 < len(lines) else total
-        f.append("[v%d][%d:v]overlay=0:%d:enable='between(t,%.2f,%.2f)'[v%d]" % (i, p, H, start, end, i + 1))
-        f.append("[%d:a]adelay=%d|%d[a%d]" % (a, start * 1000, start * 1000, i))
+    for i in range(len(lines)):
+        st, en = at[i]
+        f.append("[v%d][%d:v]overlay=0:%d:enable='between(t,%.2f,%.2f)'[v%d]" % (i, 2 + 2 * i, H, st, en, i + 1))
+        f.append("[%d:a]adelay=%d|%d[a%d]" % (1 + 2 * i, st * 1000, st * 1000, i))
         audio.append("[a%d]" % i)
     f.append("%samix=inputs=%d:normalize=0,apad[aout]" % ("".join(audio), len(audio)))
     run("ffmpeg", "-y", *inputs, "-filter_complex", ";".join(f), "-map", "[v%d]" % len(lines), "-map", "[aout]",
@@ -132,11 +149,11 @@ def main():
                 print("scene %d: not recorded, skipped" % n)
                 continue
             card = os.path.join(tmp, "%02d_card.mp4" % n)
-            card_clip(scene["title"], scene["sub"], scene["say"], card, tmp, kicker=scene["kicker"])
+            card_clip(scene["title"], scene["sub"], None, card, tmp, kicker=scene["kicker"])
             clip = os.path.join(tmp, "%02d_scene.mp4" % n)
             scene_clip(n, scene, clip, tmp)
             parts += [card, clip]
-            gif(clip, os.path.join(GIFS, "job%d.gif" % n if n else "install.gif"), scene.get("gif_speed", "1.5"))
+            gif(clip, os.path.join(GIFS, "job%d.gif" % n if n else "install.gif"), scene.get("gif_speed", "1"))
             print("scene %d: %.1fs" % (n, duration(card) + duration(clip)), flush=True)
         parts.append(os.path.join(tmp, "99_outro.mp4"))
         card_clip(OUTRO[0], OUTRO[1], OUTRO[2], parts[-1], tmp)

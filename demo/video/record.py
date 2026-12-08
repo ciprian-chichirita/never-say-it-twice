@@ -178,7 +178,7 @@ def scene0():
     t = Tape(0)
     # in this scene `claude` is plain Claude Code: the plugin comes from the install, not from --plugin-dir
     t.raw('Hide\nType `claude() { if [ "$1" = plugin ]; then command claude "$@"; else command claude --setting-sources project,local '
-          '--permission-mode acceptEdits "$@"; fi; }; clear`\nEnter\nSleep 500ms\nShow')
+          '--permission-mode acceptEdits --allowedTools "${NSIT_TOOLS[@]}" "$@"; fi; }; clear`\nEnter\nSleep 500ms\nShow')
     t.shell("claude plugin marketplace add ciprian-chichirita/never-say-it-twice --scope local", hold="9s")
     t.shell("claude plugin install never-say-it-twice@never-say-it-twice --scope local", hold="7s")
     t.claude()

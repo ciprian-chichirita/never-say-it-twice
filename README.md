@@ -11,7 +11,16 @@ Plain Python 3.9+ (standard library only). **No network calls, no model calls, n
 /plugin install never-say-it-twice@never-say-it-twice
 ```
 
+From a terminal it is the same two steps; add `--scope local` to switch it on for one project only:
+
+```bash
+claude plugin marketplace add ciprian-chichirita/never-say-it-twice --scope local
+claude plugin install never-say-it-twice@never-say-it-twice --scope local
+```
+
 Or from a checkout: `claude --plugin-dir /full/path/to/never-say-it-twice/solution`. To try it with none of your own setup: `./try-plugin ~/some-project`.
+
+Then just work as usual. When you settle something ("we agreed…", "from now on…", "leave X alone until…"), Claude records it; it comes back in later sessions where it applies. `/never-say-it-twice:rules` shows what the project remembers.
 
 ## What it does
 
@@ -27,6 +36,17 @@ Or from a checkout: `claude --plugin-dir /full/path/to/never-say-it-twice/soluti
 **Secrets are never kept.** Everything is passed through a redactor before it is written: API keys, tokens, JWTs, private keys, `NAME=value` pairs whose name says secret, token, password or key, credentials in URLs, and long random strings. Commands that touch `.env` files are never turned into lessons.
 
 ## See it work
+
+**[▶ Demo video, 2:53](demo/video/never-say-it-twice.mp4)**: installing it, then one real Claude Code session per job on a public React project, with narration and subtitles. Only the waiting is cut and the terminal runs 1.6× faster; nothing on screen is scripted except what the person types. Made with [vhs](https://github.com/charmbracelet/vhs) and macOS `say`: `demo/video/record.py` records the sessions, `demo/video/build.py` adds the voice, subtitles and GIFs.
+
+| | |
+|---|---|
+| **Install and use**<br>![install](demo/gifs/install.gif) | **1 · Remember what was agreed**<br>![job 1](demo/gifs/job1.gif) |
+| **2 · Know when a rule stops applying**<br>![job 2](demo/gifs/job2.gif) | **3 · Apply a rule only where it belongs**<br>![job 3](demo/gifs/job3.gif) |
+| **4 · Learn from failures**<br>![job 4](demo/gifs/job4.gif) | **5 · Keep the instructions clean**<br>![job 5](demo/gifs/job5.gif) |
+| **6 · Block rules that keep getting broken**<br>![job 6](demo/gifs/job6.gif) | |
+
+### Step by step
 
 Each animation replays one job against the real plugin in a throwaway project: what you say, what Claude does, and what the plugin answers (in yellow, its actual output). Regenerate them with `python3 demo/make_demos.py`.
 
@@ -111,6 +131,7 @@ tests/test_nsit.py     scenario tests: a throwaway git project per test, hooks d
 eval/                  run_eval.py: real Claude Code sessions with and without the plugin; results.md
 demo/                  make_demos.py and the six step-by-step animations it renders
 demo/video/            record.py (vhs tapes of real sessions), build.py (narration, subtitles, GIFs), the video
+demo/gifs/             one GIF per job, cut from the video
 ```
 
 Design choices:
