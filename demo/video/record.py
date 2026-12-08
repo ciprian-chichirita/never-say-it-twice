@@ -117,10 +117,10 @@ def scene3():
 def scene4():
     t = Tape(4)
     t.claude()
-    t.ask("Run the unit tests with npm run test:unit.")
+    t.ask("Run npm run test:unit and tell me the result.")
     t.quit()
     t.claude()
-    t.ask("Run the unit tests with npm run test:unit.")
+    t.ask("Run npm run test:unit and tell me the result.")
     t.quit()
     return t
 
