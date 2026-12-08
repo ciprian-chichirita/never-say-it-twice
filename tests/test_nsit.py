@@ -475,5 +475,39 @@ class CorrectionsCountAsABreak(Base):
         self.assertEqual(dec, "deny", why)
 
 
+class RealWorldGaps(Base):
+    def test_fast_forward_merge_ends_the_rule(self):
+        p = self.p
+        p.git("branch", "redesign")
+        p.git("checkout", "-q", "redesign")
+        p.write("src/components/Modal/Modal.tsx", "export function Modal() { return 3 }\n")
+        p.commit("redesign")
+        p.git("checkout", "-q", "main")
+        p.cli("remember", "Leave the Modal alone.", "--why", "redesign", "--paths", "src/components/Modal/**", "--until", "merged:redesign", "--block-edit")
+        p.git("branch", "fresh")  # a branch with no commits of its own must not count as merged
+        p.cli("remember", "Keep the footer as is.", "--why", "x", "--until", "merged:fresh", "--force")
+        p.git("merge", "-q", "--ff-only", "redesign")
+        ctx = p.new_session("s2")
+        self.assertIn("branch `redesign` is merged", ctx)
+        self.assertNotIn("branch `fresh` is merged into", ctx)
+        self.assertIn("[keep-footer-as]", ctx)
+
+    def test_cli_without_plugin_data_env_still_knows_the_session_and_words(self):
+        p = self.p
+        home = tempfile.mkdtemp()
+        p.env["HOME"] = home
+        p.new_session("sess-abc-12345")
+        p.hook("UserPromptSubmit", prompt="From now on we deploy only on Tuesdays, because of the release train.")
+        env = dict(p.env)
+        env.pop("CLAUDE_PLUGIN_DATA")
+        out = subprocess.run([sys.executable, NSIT, "remember", "Deploy only on Tuesdays.", "--why", "release train"], cwd=p.root, env=env,
+                             capture_output=True, text=True).stdout
+        self.assertIn("Saved", out)
+        kept = p.stored()
+        self.assertIn("sess-abc", kept)
+        self.assertIn("we deploy only on Tuesdays", kept)
+        shutil.rmtree(home, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

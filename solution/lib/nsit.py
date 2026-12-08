@@ -30,7 +30,7 @@ BREAKS_BEFORE_BLOCK = 2   # a remind-only rule is enforced (denied) from its 2nd
 MAX_RULE_CHARS = 300
 FIELDS = [  # frontmatter order
     "id", "kind", "status", "text", "why", "quote", "said_by", "said_at", "source",
-    "paths", "when_command", "when_prompt", "until", "block_command", "block_content",
+    "paths", "when_command", "when_prompt", "until", "main_at", "block_command", "block_content",
     "block_edit", "enforce", "violations", "last_violation", "home", "replaces",
     "superseded_by", "retired_at", "retired_reason", "note",
 ]
@@ -104,6 +104,12 @@ def project_root(cwd=None):
 
 def store(root, sub="rules"):
     return os.path.join(root, ".claude", "nsit", sub)
+
+
+def fallback_dir(root):
+    d = os.path.join(os.path.expanduser("~"), ".cache", PLUGIN, hashlib.sha1(root.encode()).hexdigest()[:12])
+    os.makedirs(d, exist_ok=True)
+    return d
 
 
 def data_dir(root):
@@ -474,7 +480,13 @@ def until_met(root, u, session_id=None, rule=None):
                 if run(["git", "rev-parse", "--verify", "--quiet", ref], root)[0] == 0:
                     tip = run(["git", "rev-parse", ref], root)[1]
                     head = run(["git", "rev-parse", base], root)[1]
-                    if tip != head and run(["git", "merge-base", "--is-ancestor", ref, base], root)[0] == 0:
+                    # a fast-forward merge leaves the tip equal to main: then it counts if the branch had work that main
+                    # didn't have when the rule was made (a branch with no commits of its own is never "merged")
+                    if rule and rule.get("main_at"):
+                        landed = run(["git", "merge-base", "--is-ancestor", ref, rule["main_at"]], root)[0] != 0
+                    else:  # older rules: best guess
+                        landed = tip != head
+                    if landed and run(["git", "merge-base", "--is-ancestor", ref, base], root)[0] == 0:
                         return "branch `%s` is merged into %s" % (v, base)
                     break
             else:
@@ -830,16 +842,21 @@ def save_state(root, session_id, st):
     with open(state_path(root, session_id), "w", encoding="utf-8") as f:
         json.dump(st, f)
     # what the CLI uses as provenance for `nsit remember`
-    with open(os.path.join(data_dir(root), "current.json"), "w", encoding="utf-8") as f:
-        json.dump({"session_id": session_id, "last_prompt": st.get("last_prompt", ""), "at": iso()}, f)
+    cur = {"session_id": session_id, "last_prompt": st.get("last_prompt", ""), "at": iso()}
+    # the `nsit` CLI, run from Claude's Bash tool, doesn't get CLAUDE_PLUGIN_DATA, so it reads the copy in the fallback folder
+    for d in {data_dir(root), fallback_dir(root)}:
+        with open(os.path.join(d, "current.json"), "w", encoding="utf-8") as f:
+            json.dump(cur, f)
 
 
 def current_session(root):
-    try:
-        with open(os.path.join(data_dir(root), "current.json"), encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return {}
+    for d in (data_dir(root), fallback_dir(root)):
+        try:
+            with open(os.path.join(d, "current.json"), encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {}
 
 # --------------------------------------------------------------------------- formatting for Claude
 
@@ -1470,6 +1487,8 @@ def cmd_remember(root, pos, o):
         "home": o.get("home"),
         "replaces": replaces,
     }
+    if r["until"] and "merged" in [c.partition(":")[0] for c in split_until(r["until"])]:
+        r["main_at"] = run(["git", "rev-parse", default_branch(root)], root)[1] or None
     if old:
         retire(root, dict(old), "replaced", "replaced by a newer version on %s: %s" % (iso()[:10], text[:120]), superseded_by=rid)
     path = save_rule(root, r)
