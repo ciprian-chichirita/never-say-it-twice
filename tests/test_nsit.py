@@ -509,5 +509,24 @@ class RealWorldGaps(Base):
         shutil.rmtree(home, ignore_errors=True)
 
 
+class ShellDetails(Base):
+    def test_reading_a_frozen_folder_with_a_harmless_redirect_is_not_a_break(self):
+        p = self.p
+        p.cli("remember", "Leave the Modal alone.", "--why", "redesign", "--paths", "src/components/Modal/**", "--block-edit", "--id", "modal-freeze")
+        _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "ls src/components/Modal/; cat src/components/Modal/*.tsx 2>/dev/null | head"})
+        self.assertNotEqual(dec, "deny")
+        _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "echo x > src/components/Modal/Modal.tsx"})
+        self.assertEqual(dec, "deny")
+
+    def test_failure_hidden_by_a_pipe_is_still_learned(self):
+        p = self.p
+        p.new_session("s1")
+        p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "npm run test:ci 2>&1 | tail -20"},
+               tool_response={"stdout": 'npm error Missing script: "test:ci"', "stderr": "", "exit_code": 0})
+        ctx, _, _ = p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "npm run test:unit 2>&1 | tail -20"},
+                           tool_response={"stdout": "5 passed", "stderr": "", "exit_code": 0})
+        self.assertIn("Learned", ctx)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

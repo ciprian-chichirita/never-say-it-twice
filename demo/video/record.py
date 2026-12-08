@@ -41,9 +41,16 @@ class Tape:
     def claude(self):
         self.raw('Type "claude"\nEnter\nHide\nWait+Screen@60s /accept edits/\nSleep 1s\nShow\nSleep 1s')
 
-    def ask(self, prompt, hold="7s"):
+    # Never wait for a permission prompt: if one appears, the take times out and fails with no key pressed, so nothing
+    # is ever approved on the person's behalf. The allowed tools are set up front, in env.sh.
+    def ask(self, prompt, hold="7s", answer=None):
         # type it, let the spinner show, cut the wait, show the answer
-        self.raw('Type `%s`\nSleep 500ms\nEnter\nSleep 2s\nHide\nSleep 2s\nWait+Screen@6m /· done \\d|Do you want to proceed/\nSleep 1s\nShow\nSleep %s' % (prompt, hold))
+        if answer:  # Claude will ask the person a question: show it, pick the answer, then wait for the end
+            self.raw('Type `%s`\nSleep 500ms\nEnter\nSleep 2s\nHide\nSleep 2s\nWait+Screen@4m /Enter to select/\n'
+                     'Sleep 1s\nShow\nSleep 5s\n%s\nSleep 1s\nHide\nWait+Screen@4m /· done \\d/\nSleep 1s\nShow\nSleep %s'
+                     % (prompt, answer, hold))
+            return
+        self.raw('Type `%s`\nSleep 500ms\nEnter\nSleep 2s\nHide\nSleep 2s\nWait+Screen@4m /· done \\d/\nSleep 1s\nShow\nSleep %s' % (prompt, hold))
 
     def quit(self):
         self.raw('Hide\nCtrl+C\nSleep 300ms\nCtrl+C\nSleep 1500ms\nType "clear"\nEnter\nSleep 500ms\nShow')
@@ -127,11 +134,11 @@ def scene5():
                 "- Never edit `db.json` by hand; the mock server owns it.\n"
                 "- Use `npm ci` for a clean install.\n")
     git("add", "CLAUDE.md")
-    git("commit", "-qm", "Add CLAUDE.md")
+    git("commit", "-q", "--allow-empty", "-m", "Add CLAUDE.md")
     t = Tape(5)
     t.shell("cat CLAUDE.md", hold="4s")
     t.claude()
-    t.ask("Hi! Before we start, is anything in our instructions out of date?", hold="9s")
+    t.ask("Hi! Before we start, is anything in our instructions out of date?", hold="9s", answer="Enter")
     t.quit()
     t.shell("git diff --stat; git diff CLAUDE.md | tail -n +5", hold="6s")
     return t

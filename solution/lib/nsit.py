@@ -884,6 +884,7 @@ PROTOCOL = """How to keep this memory (the `nsit` command is on your PATH):
 - If it changes an existing rule, pass --replaces <id> (never keep both). If it contradicts a line in CLAUDE.md, edit that line in place and pass --home CLAUDE.md.
 - When a failure teaches you how the project really works (the right command, a required setup step), record it with --kind lesson.
 - If you broke a rule and the person corrects you, run `nsit violated <id>`; repeat breaks get blocked. `nsit retire <id> --reason ...` ends a rule. `nsit list` shows them.
+- Run each `nsit` command on its own, not chained with other commands: on its own it needs no approval.
 - Never put a secret (a key, token, password, .env value) in a rule."""
 
 
@@ -1067,6 +1068,7 @@ def new_content(tool, ti):
 
 
 WRITE_VERBS = re.compile(r"(\bsed\s+-i|\brm\b|\bmv\b|\bcp\b|\btee\b|>|\bgit\s+(?:checkout|restore)\s+--?)")
+HARMLESS_REDIRECT = re.compile(r"\d?>&\d|&?\d?>>?\s*/dev/null")  # 2>&1, 2>/dev/null: these write nothing
 
 
 def violation_check(root, r, tool, ti, rel):
@@ -1079,7 +1081,7 @@ def violation_check(root, r, tool, ti, rel):
                     return "runs `%s`" % cmd[:120]
             except re.error:
                 pass
-        if r.get("block_edit") and r.get("paths") and WRITE_VERBS.search(cmd):
+        if r.get("block_edit") and r.get("paths") and WRITE_VERBS.search(HARMLESS_REDIRECT.sub(" ", cmd)):
             for g in r["paths"]:
                 lit = re.split(r"[*?{]", g)[0].rstrip("/")
                 if lit and lit in cmd:
@@ -1252,9 +1254,13 @@ def hook_post_tool(inp, root, failed=False):
             err_text = resp if isinstance(resp, str) else json.dumps(resp)
     elif isinstance(resp, dict):
         code = resp.get("exit_code", resp.get("exitCode", resp.get("returnCode")))
+        out_text = (resp.get("stderr") or "") + "\n" + (resp.get("stdout") or "")
         if (isinstance(code, int) and code != 0) or resp.get("interrupted"):
             failed = True
-            err_text = (resp.get("stderr") or "") + "\n" + (resp.get("stdout") or "")
+            err_text = out_text
+        elif "|" in cmd and ENV_ERRORS.search(out_text):  # `npm run x 2>&1 | tail` exits 0 even when x failed
+            failed = True
+            err_text = out_text
     st = load_state(root, sid)
     if os.environ.get("NSIT_DEBUG"):
         with open(os.path.join(data_dir(root), "debug.log"), "a", encoding="utf-8") as f:
