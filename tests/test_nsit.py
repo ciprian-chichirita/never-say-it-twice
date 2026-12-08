@@ -152,6 +152,29 @@ class KnowWhenARuleStops(Base):
         self.assertIn("src/services/api", p.stored())
 
 
+    def test_until_next_release_without_a_version(self):
+        p = self.p
+        p.git("tag", "v1.2.0")
+        code, out = p.cli("remember", "Keep the legacy CSV export button.", "--why", "support asked", "--until", "release")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Keep the legacy CSV", p.new_session("s2"))
+        p.write("CHANGELOG.md", "x")
+        p.commit("more work")
+        p.git("tag", "v1.3.0")
+        ctx = p.new_session("s3")
+        self.assertIn("v1.3.0", ctx)
+        self.assertIn("ended", ctx)
+
+    def test_until_merged_defaults_to_current_branch(self):
+        p = self.p
+        p.git("checkout", "-q", "-b", "feature/login")
+        code, out = p.cli("remember", "Keep the login mock on.", "--until", "merged")
+        self.assertIn("feature/login", out)
+        p.git("checkout", "-q", "main")
+        code, out = p.cli("remember", "Something for main.", "--until", "merged")
+        self.assertEqual(code, 2)
+
+
 class ApplyOnlyWhereItBelongs(Base):
     def test_folder_rule_only_in_its_folder(self):
         p = self.p
@@ -196,6 +219,14 @@ class ApplyOnlyWhereItBelongs(Base):
         self.assertNotIn("Unreleased", ctx)
         ctx, _, _ = p.hook("UserPromptSubmit", prompt="prepare the release please")
         self.assertIn("Unreleased", ctx)
+
+
+    def test_root_claude_md_line_about_one_folder_is_flagged(self):
+        p = self.p
+        p.write("CLAUDE.md", "- In `src/api/` every call goes through get().\n- Keep commits small.\n")
+        ctx = p.new_session("s2")
+        self.assertIn("In the wrong place", ctx)
+        self.assertIn("--paths 'src/api/**'", ctx)
 
 
 class LearnFromFailure(Base):
@@ -290,6 +321,26 @@ class StopRepeatBreaks(Base):
         code, out = p.cli("violated", "no-dev-server-port-3000")
         self.assertIn("blocked", out)
         _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "npx vite --port 3000"})
+        self.assertEqual(dec, "deny")
+
+
+    def test_written_claude_md_prohibition_is_reminded_then_blocked(self):
+        p = self.p
+        p.write("CLAUDE.md", "- Never run `npm publish` by hand; CI publishes on tag.\n- Don't edit `src/api/` by hand, it is generated.\n")
+        p.new_session("s1")
+        ctx, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "npm publish --access public"})
+        self.assertIsNone(dec)
+        self.assertIn("CI publishes on tag", ctx)
+        self.assertIn("CLAUDE.md:1", p.stored())
+        p.new_session("s2")
+        _, dec, why = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "cd x && npm publish"})
+        self.assertEqual(dec, "deny")
+        _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "npm publish-docs"})
+        self.assertIsNone(dec)
+        f = os.path.join(p.root, "src/api/client.ts")
+        ctx, dec, _ = p.hook("PreToolUse", tool_name="Edit", tool_input={"file_path": f, "old_string": "1", "new_string": "2"})
+        self.assertIn("generated", ctx)
+        _, dec, _ = p.hook("PreToolUse", tool_name="Edit", tool_input={"file_path": f, "old_string": "1", "new_string": "2"})
         self.assertEqual(dec, "deny")
 
 

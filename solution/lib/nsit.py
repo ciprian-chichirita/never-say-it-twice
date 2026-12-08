@@ -377,6 +377,7 @@ def describe_until(u):
             "after": "the end of %s" % v,
             "tag": "a git tag `%s` exists" % v,
             "version": "version %s ships (package version or tag)" % v,
+            "next-release": "the next release ships (a new tag or version after %s)" % v.replace("|", " / "),
             "exists": "`%s` exists" % v,
             "gone": "`%s` no longer exists" % v,
             "commit": "a commit mentioning “%s” lands" % v,
@@ -389,7 +390,12 @@ def split_until(u):
     return [c.strip() for c in re.split(r"\s+or\s+|\s*\|\|\s*", u or "") if c.strip()]
 
 
-def normalize_until(u):
+def release_snapshot(root):
+    code, tag = run(["git", "describe", "--tags", "--abbrev=0"], root)
+    return "%s|%s" % (tag if code == 0 and tag else "none", project_version(root) or "none")
+
+
+def normalize_until(u, root=None):
     out = []
     for c in split_until(u):
         k, _, v = c.partition(":")
@@ -403,12 +409,21 @@ def normalize_until(u):
             k = "after"
         elif k in ("branch", "merge"):
             k = "merged"
-        elif k in ("release",):
-            k = "version"
+        elif k == "release":
+            if v:
+                k = "version"
+            else:  # "until the (next) release ships": remember what the latest release is now
+                k, v = "next-release", release_snapshot(root or os.getcwd())
+        elif k == "merged" and not v:
+            code, br = run(["git", "branch", "--show-current"], root or os.getcwd())
+            if code != 0 or not br or br == default_branch(root or os.getcwd()).split("/")[-1]:
+                raise ValueError("merged needs a branch name (you are on the main branch): merged:<branch>")
+            v = br
         elif k == "session":
             v = ""
-        if k not in ("merged", "after", "tag", "version", "exists", "gone", "commit", "session"):
-            raise ValueError("unknown --until condition %r (use merged:, after:, tag:, version:, exists:, gone:, commit:, session)" % c)
+        if k not in ("merged", "after", "tag", "version", "next-release", "exists", "gone", "commit", "session"):
+            raise ValueError("unknown --until condition %r (use merged:<branch>, after:YYYY-MM-DD, today, tag:<glob>, version:<x.y.z>, "
+                             "release, exists:<path>, gone:<path>, commit:<text>, session)" % c)
         if k == "after":
             dt.date.fromisoformat(v)
         out.append(k + (":" + v if v else ""))
@@ -477,6 +492,13 @@ def until_met(root, u, session_id=None, rule=None):
             code, out = run(["git", "tag", "-l", "v" + v, v], root)
             if code == 0 and out:
                 return "release tag `%s` exists" % out.splitlines()[0]
+        elif k == "next-release":
+            tag0, _, ver0 = v.partition("|")
+            tag1, _, ver1 = release_snapshot(root).partition("|")
+            if tag1 != "none" and tag1 != tag0:
+                return "a new release was tagged (`%s`)" % tag1
+            if ver1 != "none" and ver0 != "none" and ver1 != ver0:
+                return "the version moved from %s to %s" % (ver0, ver1)
         elif k == "exists":
             if os.path.exists(os.path.join(root, v)):
                 return "`%s` now exists" % v
@@ -576,6 +598,50 @@ def check_line_refs(root, line, files_set, scripts, targets):
     return probs
 
 
+NEGATION = re.compile(r"(?i)\b(never|don'?t|do not|must not|mustn'?t|avoid|no longer|stop|not allowed|forbidden)\b")
+EDIT_WORDS = re.compile(r"(?i)\b(edit|touch|modify|change|write to|commit to|hand-edit|update)\b")
+CLI_WORDS = {"npm", "npx", "yarn", "pnpm", "bun", "git", "rm", "docker", "kubectl", "pip", "pip3", "python", "python3", "make",
+             "curl", "wget", "terraform", "helm", "cargo", "go", "gradle", "mvn", "brew", "sudo", "vite", "vitest", "jest", "tsc",
+             "eslint", "prettier", "node", "deno", "composer", "php", "rails", "bundle", "rake", "dotnet", "aws", "gcloud", "az"}
+
+
+def written_rules(root, files=None):
+    """Prohibitions already written in CLAUDE.md & co. that name a command or a path, as enforceable pseudo-rules."""
+    out = []
+    for f in instruction_files(root, files):
+        try:
+            lines = open(os.path.join(root, f), encoding="utf-8").read().splitlines()
+        except Exception:
+            continue
+        in_code = False
+        for i, line in enumerate(lines, 1):
+            if line.strip().startswith("```"):
+                in_code = not in_code
+                continue
+            if in_code or not NEGATION.search(line):
+                continue
+            for tok in re.findall(r"`([^`]+)`", line):
+                tok = tok.strip()
+                first = tok.split()[0] if tok.split() else ""
+                base = {"id": "written-" + slug(line, 5), "kind": "rule", "status": "active", "text": norm_bullet(line)[:MAX_RULE_CHARS],
+                        "why": "written in %s:%d" % (f, i), "said_by": "written in %s" % f, "said_at": "", "home": "%s:%d" % (f, i),
+                        "enforce": "remind", "violations": 0}
+                if first in CLI_WORDS or (" " in tok and re.match(r"^[a-z][\w.-]*$", first) and not PATHLIKE.match(tok)):
+                    out.append(dict(base, block_command=r"(^|[;&|(]\s*|&&\s*)" + re.escape(tok) + r"(?=\s|$|;|&|\|)"))
+                elif PATHLIKE.match(tok) and EDIT_WORDS.search(line):
+                    rel = tok[2:] if tok.startswith("./") else tok
+                    is_dir = rel.endswith("/") or os.path.isdir(os.path.join(root, rel))
+                    out.append(dict(base, paths=[rel.rstrip("/") + "/**" if is_dir else rel], block_edit=True))
+    return out
+
+
+def norm_bullet(s):
+    return re.sub(r"^\s*(?:[-*+]|\d+\.)\s+", "", s).strip()
+
+
+SCOPED_LINE = re.compile(r"(?i)\b(in|inside|under|within|files in|for)\s+`([\w./-]+/?)`")
+
+
 def norm_line(s):
     return re.sub(r"[^a-z0-9 ]+", "", re.sub(r"^\s*([-*+]|\d+\.)\s+", "", s.lower())).strip()
 
@@ -629,6 +695,14 @@ def stale_report(root, fix_rules=True):
                 continue
             for p in check_line_refs(root, line, files_set, scripts, targets):
                 notes.append("%s:%d %s — “%s”. Fix that line in place (or delete it if it no longer applies)." % (f, i, p, line.strip()[:120]))
+            m = SCOPED_LINE.search(line)
+            if m and f in ("CLAUDE.md", ".claude/CLAUDE.md", "AGENTS.md"):
+                d = m.group(2).strip("/")
+                d = d[2:] if d.startswith("./") else d
+                if d and os.path.isdir(os.path.join(root, d)):
+                    notes.append("scope: %s:%d is only about `%s/` but loads in every session — “%s”. Move it: "
+                                 "`nsit remember \"...\" --paths '%s/**' --why \"...\"`, then delete the line here."
+                                 % (f, i, d, line.strip()[:100], d))
             n = norm_line(line)
             if len(n) >= 20:
                 if n in seen:
@@ -754,9 +828,14 @@ def hook_session_start(inp, root):
     if ended:
         out.append("Rules that ended since last time (moved to .claude/nsit/retired/):")
         out += ended_lines(ended)
+    misplaced = [n[len("scope: "):] for n in stale if n.startswith("scope: ")]
+    stale = [n for n in stale if not n.startswith("scope: ")]
     if stale:
         out.append("Out of date — fix these first, in place (the person has agreed to housekeeping like this):")
         out += ["- " + s for s in stale[:15]]
+    if misplaced:
+        out.append("In the wrong place — these lines apply to one folder only:")
+        out += ["- " + s for s in misplaced[:8]]
     out.append(PROTOCOL)
     save_state(root, sid, st)
     emit("SessionStart", "\n".join(out))
@@ -897,14 +976,22 @@ def hook_pre_tool(inp, root):
     if ctx:
         ctx.insert(0, TAG + " These rules just ended and no longer apply:")
 
-    # 1. enforcement: a rule with a block pattern that this call breaks
+    # 1. enforcement: a rule with a block pattern that this call breaks. Prohibitions written in CLAUDE.md count too:
+    #    the first break saves them as a rule (home: that line), so the next break is blocked like any other.
+    known = {r.get("block_command") for r in rules} | {r.get("home") for r in rules}
+    written = [w for w in written_rules(root) if w.get("block_command") not in known and w["home"] not in known]
     deny, warn = [], []
-    for r in rules:
+    for r in rules + written:
         how = violation_check(root, r, tool, ti, rel)
         if not how:
             continue
         r["violations"] = r.get("violations", 0) + 1
         r["last_violation"] = iso()
+        if r in written:
+            r["id"] = unique_id(root, r["id"])
+            r["said_at"] = iso()
+            r["source"] = "session %s: first break of the line in %s" % (sid[:8], r["home"])
+            rules.append(r)
         save_rule(root, r)
         blocked = r.get("enforce") == "block" or r["violations"] >= BREAKS_BEFORE_BLOCK
         msg = "This %s, which breaks project rule [%s]: %s\nWhy: %s\n(Said by %s on %s%s.)" % (
@@ -1185,7 +1272,7 @@ def cmd_remember(root, pos, o):
     secret = clean != text
     text = clean[:MAX_RULE_CHARS]
     try:
-        until = normalize_until(o.get("until", "")) if o.get("until") else None
+        until = normalize_until(o.get("until", ""), root) if o.get("until") else None
     except ValueError as e:
         print("error: %s" % e)
         return 2
@@ -1316,7 +1403,7 @@ def cmd_check(root, pos, o):
         print("ended [%s]: %s" % (r["id"], why))
     notes = stale_report(root)
     for n in notes:
-        print("stale: " + n)
+        print(n if n.startswith("scope: ") else "stale: " + n)
     if not ended and not notes:
         print("Everything is current.")
     return 0
