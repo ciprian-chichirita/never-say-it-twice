@@ -861,7 +861,7 @@ def short(r, with_meta=True):
 
 PROTOCOL = """How to keep this memory (the `nsit` command is on your PATH):
 - When the person states something lasting (a decision, convention, preference, a correction, or "leave X alone until Y"), record it before you go on:
-  nsit remember "<the rule, one imperative line>" --why "<their reason>" [--paths 'src/x/**'] [--until 'merged:<branch>' | 'after:YYYY-MM-DD' | 'version:1.4.0' | 'tag:v2*' | 'gone:<path>' | 'exists:<path>' | 'session'] [--when-command '<regex>'] [--when-prompt 'word,word'] [--block-command '<regex>'] [--block-content '<regex>'] [--block-edit] [--replaces <id>] [--id <short-kebab-name>] [--who "<who decided>"] [--kind decision|rule|lesson]
+  nsit remember "<the rule, one imperative line>" --why "<their reason>" [--paths 'src/x/**'] [--until 'merged:<branch>' | 'after:YYYY-MM-DD' | 'version:1.4.0' | 'tag:v2*' | 'gone:<path>' | 'exists:<path>' | 'session'] [--when-command '<regex>'] [--when-prompt 'word,word'] [--block-command '<regex>'] [--block-content '<regex>'] [--block-edit] [--enforce block] [--replaces <id>] [--id <short-kebab-name>] [--who "<who decided>"] [--kind decision|rule|lesson]
 - --who is who made or agreed the decision (default: the person you're talking to); mention others in --why.
 - Scope it as narrowly as they meant it: --paths for a folder, --when-command / --when-prompt for a task or moment. A remark for today or for one branch gets --until; nothing temporary is permanent.
 - If it changes an existing rule, pass --replaces <id> (never keep both). If it contradicts a line in CLAUDE.md, edit that line in place and pass --home CLAUDE.md.
@@ -951,7 +951,7 @@ DECISION_MARKERS = re.compile(
     r"no longer|anymore|is now|are now|we now|has moved|moved to|renamed|switch(?:ed)? to|leave .{1,40} alone|"
     r"don'?t touch|freeze|the rule|convention|because|policy|must|should)\b")
 CORRECTION_MARKERS = re.compile(
-    r"(?i)(\bi (?:told|said|asked) you\b|\bagain\b|\bhow many times\b|\bstop doing\b|\bwhy did you\b|\byou (?:keep|always|still)\b|"
+    r"(?i)(\bi(?:'?ve| have)? (?:already )?(?:told|said|asked) you\b|\bagain\b|\bhow many times\b|\bstop doing\b|\bwhy did you\b|\byou (?:keep|always|still)\b|"
     r"\bthat'?s (?:wrong|not how)\b|\bwe already (?:agreed|decided)\b|\bi already\b)")
 FORGET_MARKERS = re.compile(r"(?i)\b(forget (?:about )?(?:that|the|it)|no longer (?:applies|needed|true)|doesn'?t apply|drop the rule|ignore the rule|not anymore)\b")
 # the clearest signs of something lasting: for these, Claude may not finish its reply until it has recorded it (or said why not)
@@ -1458,7 +1458,8 @@ def cmd_remember(root, pos, o):
         "block_edit": bool(o.get("block_edit")) or bool((old or {}).get("block_edit")),
         # a freeze ("leave X alone") is blocked from the first break; other rules remind once, then block
         "enforce": o.get("enforce") or (old or {}).get("enforce") or ("block" if o.get("block_edit") else "remind"),
-        "violations": int((old or {}).get("violations", 0)),
+        # recorded because the person corrected Claude: it was broken once already, so the next break is blocked
+        "violations": int((old or {}).get("violations", 0)) or (1 if CORRECTION_MARKERS.search(cur.get("last_prompt", "")) else 0),
         "home": o.get("home"),
         "replaces": replaces,
     }
@@ -1468,6 +1469,8 @@ def cmd_remember(root, pos, o):
     print("%s rule [%s] in %s" % ("Replaced" if old else "Saved", rid, os.path.relpath(path, root)))
     print(short(r))
     print("Applies to: " + where(r) + (". Ends when " + describe_until(r["until"]) if r.get("until") else ""))
+    if r["violations"] and not old and r.get("enforce") != "block" and (r.get("block_command") or r.get("block_content") or r.get("block_edit")):
+        print("Counted as broken once already (they had to correct you), so the next break is blocked.")
     if secret:
         print("Note: something that looked like a secret was removed before saving.")
     conflicts = [c for c in instruction_conflicts(root, text) if not o.get("home")]

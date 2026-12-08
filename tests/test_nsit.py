@@ -448,5 +448,20 @@ class CatchesToolClashes(Base):
         self.assertNotIn("CLAUDE.md:1 and CLAUDE.md:3", ctx)
 
 
+class CorrectionsCountAsABreak(Base):
+    def test_rule_recorded_after_a_correction_blocks_the_next_break(self):
+        p = self.p
+        p.new_session("s1")
+        p.hook("UserPromptSubmit", prompt="I've told you twice already: no inline styles in components, use the .css file.")
+        code, out = p.cli("remember", "No inline styles in components; use the component's .css file.", "--why", "they asked twice",
+                          "--paths", "src/components/**", "--block-content", r"style=\{\{")
+        self.assertEqual(code, 0, out)
+        self.assertIn("next break is blocked", out)
+        p.new_session("s2")
+        _, dec, why = p.hook("PreToolUse", tool_name="Edit", tool_input={"file_path": os.path.join(p.root, "src/components/Button/Button.tsx"),
+                                                                       "old_string": "x", "new_string": "<b style={{color: 'red'}}>"})
+        self.assertEqual(dec, "deny", why)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
