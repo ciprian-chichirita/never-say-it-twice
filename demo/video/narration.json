@@ -30,11 +30,11 @@
     "I tell Claude about a decision Ana and I made, and why."
    ],
    [
-    12,
+    8,
     "Claude saves it as a project rule, with Ana, the date and the reason."
    ],
    [
-    24,
+    17,
     "Next morning, a fresh session: Claude still knows what was agreed, who decided it, and why."
    ]
   ],
@@ -51,15 +51,15 @@
     "The Modal is frozen until Ana's redesign branch is merged."
    ],
    [
-    14,
-    "In a new session, editing the Modal is refused, with the reason and who decided it."
+    13,
+    "In a new session, the edit is refused, with the reason and who decided it."
+   ],
+   [
+    22,
+    "Then Ana's branch gets merged."
    ],
    [
     30,
-    "Ana's branch gets merged."
-   ],
-   [
-    36,
     "Next session the rule has ended by itself, and the same edit goes through."
    ]
   ],
@@ -76,8 +76,8 @@
     "This rule is only about the Button folder."
    ],
    [
-    14,
-    "The Checkbox change is not affected. In the Button, Claude uses the theme variable, even though I asked for a hex value."
+    17,
+    "The Checkbox is not affected. In the Button, Claude keeps the hex value out and uses the theme variable instead, because of the rule."
    ]
   ],
   "scene": 3,
