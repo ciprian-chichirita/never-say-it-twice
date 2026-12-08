@@ -9,3 +9,4 @@ PROMPT='%F{cyan}nsit-demo%f $ '
 RPROMPT=''
 cd ~/work/proxify/nsit-demo
 clear
+export DISABLE_AUTOUPDATER=1

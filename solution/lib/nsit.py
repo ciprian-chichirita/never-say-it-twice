@@ -1007,9 +1007,16 @@ EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELL_OPS = {";", "&&", "||", "|", "&", ">", ">>", "<", "<<", "|&"}
 
 
-def is_plain_nsit(cmd):
-    """Only `nsit ...` calls, joined by && or ; at most: safe to auto-approve."""
-    if not re.match(r"^\s*nsit(\s|$)", cmd or "") or "`" in cmd or "$(" in cmd or "\n" in cmd.strip():
+def is_plain_nsit(cmd, root=None):
+    """Only `nsit ...` calls, joined by && or ; at most, optionally after a `cd` into the project: safe to auto-approve."""
+    cmd = re.sub(r"\\\n", " ", cmd or "")  # line continuations
+    m = re.match(r"^\s*cd\s+(\"[^\"$`]+\"|'[^']+'|[\w./@~-]+)\s*&&\s*", cmd)
+    if m and root:
+        target = os.path.realpath(os.path.expanduser(m.group(1).strip("'\"")))
+        if target != os.path.realpath(root) and not target.startswith(os.path.realpath(root) + os.sep):
+            return False
+        cmd = cmd[m.end():]
+    if not re.match(r"^\s*nsit(\s|$)", cmd) or "`" in cmd or "$(" in cmd or "\n" in cmd.strip():
         return False
     try:
         lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
@@ -1124,7 +1131,7 @@ def hook_pre_tool(inp, root):
         return
 
     # 2. auto-approve the plugin's own CLI
-    if tool == "Bash" and is_plain_nsit(cmd):
+    if tool == "Bash" and is_plain_nsit(cmd, root):
         save_state(root, sid, st)
         emit("PreToolUse", "\n".join(ctx) or None, "allow", "never-say-it-twice: its own memory command")
         return
@@ -1236,9 +1243,9 @@ def hook_post_tool(inp, root, failed=False):
         with open(os.path.join(data_dir(root), "debug.log"), "a", encoding="utf-8") as f:
             f.write(json.dumps({"event": inp.get("hook_event_name"), "keys": sorted(inp.keys()), "resp_type": type(resp).__name__,
                                 "err": redact(str(err_text))[:300]}) + "\n")
-    if is_plain_nsit(cmd) or touches_secret_file(cmd):
-        if is_plain_nsit(cmd) and RECORDING.search(cmd):
-            st["must_record"] = None
+    if RECORDING.search(cmd):
+        st["must_record"] = None
+    if is_plain_nsit(cmd, root) or touches_secret_file(cmd):
         save_state(root, sid, st)
         return
     out = None

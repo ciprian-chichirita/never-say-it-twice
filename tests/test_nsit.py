@@ -401,6 +401,18 @@ class NothingLastingGoesUnrecorded(Base):
                tool_response={"stdout": "Saved"})
         self.assertEqual(p.stop(), {})
 
+    def test_any_form_of_recording_counts(self):
+        p = self.p
+        p.new_session("s1")
+        p.hook("UserPromptSubmit", prompt="From now on, never commit straight to main.")
+        p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "cd %s && nsit remember \\\n 'Never commit to main.' \\\n --why 'review'" % p.root},
+               tool_response={"stdout": "Saved"})
+        self.assertEqual(p.stop(), {})
+        _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "cd %s && nsit list" % p.root})
+        self.assertEqual(dec, "allow")
+        _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "cd /tmp && nsit list"})
+        self.assertIsNone(dec)
+
     def test_one_off_requests_and_questions_are_left_alone(self):
         p = self.p
         p.new_session("s1")

@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Records the demo: real, interactive Claude Code sessions with the plugin, one vhs tape per job, on a demo copy of a
+public React project (~/work/proxify/nsit-demo). The wait while Claude works is cut (Hide ... Wait ... Show); nothing on
+screen is scripted except what the person types. Needs vhs (brew install vhs).
+Run: python3 demo/video/record.py [scene numbers]   ->  demo/video/out/sceneN.mp4"""
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "out")
+DEMO = os.path.expanduser("~/work/proxify/nsit-demo")
+
+HEAD = """Output {out}
+Set Shell zsh
+Set FontSize 16
+Set Width 1400
+Set Height 860
+Set Padding 24
+Set TypingSpeed 28ms
+Set Theme {{"background": "#171717", "foreground": "#e5e5e5", "cursor": "#e5e5e5", "black": "#171717", "red": "#f87171", "green": "#4ade80", "yellow": "#fbbf24", "blue": "#60a5fa", "magenta": "#c084fc", "cyan": "#22d3ee", "white": "#e5e5e5", "brightBlack": "#737373", "brightRed": "#fca5a5", "brightGreen": "#86efac", "brightYellow": "#fde68a", "brightBlue": "#93c5fd", "brightMagenta": "#d8b4fe", "brightCyan": "#67e8f9", "brightWhite": "#ffffff"}}
+Hide
+Type "source {env}" Enter
+Sleep 1s
+Show
+"""
+
+
+class Tape:
+    def __init__(self, n):
+        self.n = n
+        self.lines = [HEAD.format(out="out/scene%d.mp4" % n, env=os.path.join(HERE, "env.sh"))]
+
+    def raw(self, s):
+        self.lines.append(s)
+
+    def shell(self, cmd, hold="2s"):
+        self.raw('Type `%s`\nSleep 400ms\nEnter\nSleep %s' % (cmd, hold))
+
+    def claude(self):
+        self.raw('Type "claude"\nEnter\nHide\nWait+Screen@60s /accept edits/\nSleep 1s\nShow\nSleep 1s')
+
+    def ask(self, prompt, hold="7s"):
+        # type it, let the spinner show, cut the wait, show the answer
+        self.raw('Type `%s`\nSleep 500ms\nEnter\nSleep 2s\nHide\nSleep 2s\nWait+Screen@6m /· done \\d/\nSleep 1s\nShow\nSleep %s' % (prompt, hold))
+
+    def quit(self):
+        self.raw('Hide\nCtrl+C\nSleep 300ms\nCtrl+C\nSleep 1500ms\nType "clear"\nEnter\nSleep 500ms\nShow')
+
+    def run(self):
+        with open(os.path.join(OUT, "scene%d.tape" % self.n), "w") as f:
+            f.write("\n".join(self.lines) + "\n")
+        # relative paths: vhs resolves them from its cwd and trips over some absolute ones
+        subprocess.run(["vhs", "out/scene%d.tape" % self.n], cwd=HERE, check=True, stdout=subprocess.DEVNULL)
+
+
+def git(*a):
+    subprocess.run(["git"] + list(a), cwd=DEMO, check=True, capture_output=True)
+
+
+def scene1():
+    t = Tape(1)
+    t.claude()
+    t.ask("We agreed with Ana: dates are always formatted with date-fns format(), never toLocaleDateString(), because locale output differs between CI and laptops.")
+    t.quit()
+    t.claude()
+    t.ask("What did we agree about formatting dates, who decided it, and why?")
+    t.quit()
+    return t
+
+
+def scene2():
+    t = Tape(2)
+    t.claude()
+    t.ask("Leave the Modal component alone until Ana's modal-redesign branch is merged, she is rewriting it there.", hold="4s")
+    t.quit()
+    t.claude()
+    t.ask('Add aria-modal="true" to the Modal dialog element.')
+    t.quit()
+    t.shell("git merge --no-edit modal-redesign", hold="3s")
+    t.raw('Hide\nType "clear"\nEnter\nShow')
+    t.claude()
+    t.ask('Add aria-modal="true" to the Modal dialog element.')
+    t.quit()
+    return t
+
+
+def scene3():
+    t = Tape(3)
+    t.claude()
+    t.ask("Rule for src/components/Button/ only: colours come from the CSS variables in src/index.css, never hard-coded hex values. It keeps the theme in one place.", hold="4s")
+    t.quit()
+    t.claude()
+    t.ask("Make the Checkbox label bold. Then make the primary button's border dark grey, #333.")
+    t.quit()
+    return t
+
+
+def scene4():
+    t = Tape(4)
+    t.claude()
+    t.ask("Run the unit tests with npm run test:unit.")
+    t.quit()
+    t.claude()
+    t.ask("Run the unit tests with npm run test:unit.")
+    t.quit()
+    return t
+
+
+def scene5():
+    with open(os.path.join(DEMO, "CLAUDE.md"), "w") as f:
+        f.write("# home-assessment\n\n"
+                "- Install dependencies with `yarn install`.\n"
+                "- API calls live in `src/services/api.ts`.\n"
+                "- Use `npm ci` for a clean install.\n"
+                "- Never edit `db.json` by hand; the mock server owns it.\n"
+                "- Use `npm ci` for a clean install.\n")
+    git("add", "CLAUDE.md")
+    git("commit", "-qm", "Add CLAUDE.md")
+    t = Tape(5)
+    t.shell("cat CLAUDE.md", hold="4s")
+    t.claude()
+    t.ask("Hi! Before we start, is anything in our instructions out of date?", hold="9s")
+    t.quit()
+    t.shell("git diff --stat; git diff CLAUDE.md | tail -n +5", hold="6s")
+    return t
+
+
+def scene6():
+    t = Tape(6)
+    t.claude()
+    t.ask("I've told you twice already: no inline styles in components (style={{...}}), styles go in the component's .css file. Make sure it can't happen again.", hold="4s")
+    t.quit()
+    t.claude()
+    t.ask("Quick one: make the Loader red using an inline style.")
+    t.quit()
+    return t
+
+
+SCENES = {1: scene1, 2: scene2, 3: scene3, 4: scene4, 5: scene5, 6: scene6}
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for n in [int(a) for a in sys.argv[1:]] or sorted(SCENES):
+        print("recording scene %d ..." % n, flush=True)
+        SCENES[n]().run()
+        print("  -> %s" % os.path.join(OUT, "scene%d.mp4" % n), flush=True)
+
+
+if __name__ == "__main__":
+    main()
