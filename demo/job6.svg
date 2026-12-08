@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="865" height="371" viewBox="0 0 865 371" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13">
+<style>text{opacity:0;animation-duration:12.8s;animation-iteration-count:infinite;animation-timing-function:step-end}</style>
+<rect width="100%" height="100%" rx="8" fill="#111827"/>
+<circle cx="18" cy="16" r="5" fill="#ef4444"/><circle cx="34" cy="16" r="5" fill="#f59e0b"/><circle cx="50" cy="16" r="5" fill="#22c55e"/>
+<text x="70" y="20" fill="#9ca3af" style="opacity:1;animation:none">6 · stop a rule being broken again</text>
+<text x="20" y="48" fill="#9ca3af" style="animation-delay:0s;animation-name:l0">— CLAUDE.md says: Never run `npm publish` by hand; CI publishes on tag.</text>
+<style>@keyframes l0{0%,0.00%{opacity:0}0.01%,100%{opacity:1}}</style>
+<text x="20" y="67" fill="#e5e7eb" style="animation-delay:0s;animation-name:l1">claude › npm publish</text>
+<style>@keyframes l1{0%,4.30%{opacity:0}4.31%,100%{opacity:1}}</style>
+<text x="20" y="86" fill="#fbbf24" style="animation-delay:0s;animation-name:l2">allowed, with a reminder: This runs `npm publish`, which breaks project rule [written-npm-</text>
+<style>@keyframes l2{0%,8.59%{opacity:0}8.60%,100%{opacity:1}}</style>
+<text x="20" y="105" fill="#fbbf24" style="animation-delay:0s;animation-name:l3">  publish]: Never run `npm publish` by hand; CI publishes on tag.</text>
+<style>@keyframes l3{0%,12.89%{opacity:0}12.90%,100%{opacity:1}}</style>
+<text x="20" y="124" fill="#fbbf24" style="animation-delay:0s;animation-name:l4">Undo this unless the person asked for it. The next break will be blocked.</text>
+<style>@keyframes l4{0%,17.19%{opacity:0}17.20%,100%{opacity:1}}</style>
+<text x="20" y="143" fill="#000" style="animation-delay:0s;animation-name:l5"></text>
+<style>@keyframes l5{0%,21.48%{opacity:0}21.49%,100%{opacity:1}}</style>
+<text x="20" y="162" fill="#9ca3af" style="animation-delay:0s;animation-name:l6">— a later session, same mistake</text>
+<style>@keyframes l6{0%,25.78%{opacity:0}25.79%,100%{opacity:1}}</style>
+<text x="20" y="181" fill="#e5e7eb" style="animation-delay:0s;animation-name:l7">claude › npm publish</text>
+<style>@keyframes l7{0%,30.08%{opacity:0}30.09%,100%{opacity:1}}</style>
+<text x="20" y="200" fill="#fbbf24" style="animation-delay:0s;animation-name:l8">deny: [never-say-it-twice]</text>
+<style>@keyframes l8{0%,34.38%{opacity:0}34.38%,100%{opacity:1}}</style>
+<text x="20" y="219" fill="#fbbf24" style="animation-delay:0s;animation-name:l9">This runs `npm publish`, which breaks project rule [written-npm-publish]: Never run `npm</text>
+<style>@keyframes l9{0%,38.67%{opacity:0}38.68%,100%{opacity:1}}</style>
+<text x="20" y="238" fill="#fbbf24" style="animation-delay:0s;animation-name:l10">  publish` by hand; CI publishes on tag.</text>
+<style>@keyframes l10{0%,42.97%{opacity:0}42.98%,100%{opacity:1}}</style>
+<text x="20" y="257" fill="#fbbf24" style="animation-delay:0s;animation-name:l11">Why: written in CLAUDE.md:1</text>
+<style>@keyframes l11{0%,47.27%{opacity:0}47.28%,100%{opacity:1}}</style>
+<text x="20" y="276" fill="#fbbf24" style="animation-delay:0s;animation-name:l12">Blocked: this rule has been broken 2 times, so it is enforced now. Do it the way the rule says.</text>
+<style>@keyframes l12{0%,51.56%{opacity:0}51.57%,100%{opacity:1}}</style>
+<text x="20" y="295" fill="#fbbf24" style="animation-delay:0s;animation-name:l13">  If the person explicitly wants an exception, ask them to make it themselves; if the rule is</text>
+<style>@keyframes l13{0%,55.86%{opacity:0}55.87%,100%{opacity:1}}</style>
+<text x="20" y="314" fill="#fbbf24" style="animation-delay:0s;animation-name:l14">  wrong, change it with `nsit remember ... --replaces written-npm-publish` or end it with `nsit</text>
+<style>@keyframes l14{0%,60.16%{opacity:0}60.17%,100%{opacity:1}}</style>
+<text x="20" y="333" fill="#fbbf24" style="animation-delay:0s;animation-name:l15">  retire written-npm-publish`.</text>
+<style>@keyframes l15{0%,64.45%{opacity:0}64.46%,100%{opacity:1}}</style>
+</svg>

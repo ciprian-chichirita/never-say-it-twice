@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="865" height="390" viewBox="0 0 865 390" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13">
+<style>text{opacity:0;animation-duration:13.4s;animation-iteration-count:infinite;animation-timing-function:step-end}</style>
+<rect width="100%" height="100%" rx="8" fill="#111827"/>
+<circle cx="18" cy="16" r="5" fill="#ef4444"/><circle cx="34" cy="16" r="5" fill="#f59e0b"/><circle cx="50" cy="16" r="5" fill="#22c55e"/>
+<text x="70" y="20" fill="#9ca3af" style="opacity:1;animation:none">4 · learn from what went wrong</text>
+<text x="20" y="48" fill="#e5e7eb" style="animation-delay:0s;animation-name:l0">claude › npm test</text>
+<style>@keyframes l0{0%,0.00%{opacity:0}0.01%,100%{opacity:1}}</style>
+<text x="20" y="67" fill="#9ca3af" style="animation-delay:0s;animation-name:l1">— npm error Missing script: &quot;test&quot;</text>
+<style>@keyframes l1{0%,4.12%{opacity:0}4.13%,100%{opacity:1}}</style>
+<text x="20" y="86" fill="#e5e7eb" style="animation-delay:0s;animation-name:l2">claude › npm run test:unit</text>
+<style>@keyframes l2{0%,8.24%{opacity:0}8.25%,100%{opacity:1}}</style>
+<text x="20" y="105" fill="#fbbf24" style="animation-delay:0s;animation-name:l3">[never-say-it-twice] Learned: Run `npm run test:unit`, not `npm test`. (saved as rule [lesson-</text>
+<style>@keyframes l3{0%,12.36%{opacity:0}12.37%,100%{opacity:1}}</style>
+<text x="20" y="124" fill="#fbbf24" style="animation-delay:0s;animation-name:l4">  npm-test]; next session will know, and running `npm test` again will be blocked).</text>
+<style>@keyframes l4{0%,16.48%{opacity:0}16.49%,100%{opacity:1}}</style>
+<text x="20" y="143" fill="#000" style="animation-delay:0s;animation-name:l5"></text>
+<style>@keyframes l5{0%,20.60%{opacity:0}20.61%,100%{opacity:1}}</style>
+<text x="20" y="162" fill="#9ca3af" style="animation-delay:0s;animation-name:l6">— next session</text>
+<style>@keyframes l6{0%,24.72%{opacity:0}24.73%,100%{opacity:1}}</style>
+<text x="20" y="181" fill="#fbbf24" style="animation-delay:0s;animation-name:l7">Rules for the whole project:</text>
+<style>@keyframes l7{0%,28.84%{opacity:0}28.85%,100%{opacity:1}}</style>
+<text x="20" y="200" fill="#fbbf24" style="animation-delay:0s;animation-name:l8">- [lesson-npm-test] Run `npm run test:unit`, not `npm test`. (why: `npm test` fails in this</text>
+<style>@keyframes l8{0%,32.96%{opacity:0}32.97%,100%{opacity:1}}</style>
+<text x="20" y="219" fill="#fbbf24" style="animation-delay:0s;animation-name:l9">  project: npm error Missing script: &quot;test&quot;; never-say-it-twice (learned from a failed command),</text>
+<style>@keyframes l9{0%,37.08%{opacity:0}37.09%,100%{opacity:1}}</style>
+<text x="20" y="238" fill="#fbbf24" style="animation-delay:0s;animation-name:l10">  2026-12-08)</text>
+<style>@keyframes l10{0%,41.20%{opacity:0}41.21%,100%{opacity:1}}</style>
+<text x="20" y="257" fill="#e5e7eb" style="animation-delay:0s;animation-name:l11">claude › npm test</text>
+<style>@keyframes l11{0%,45.32%{opacity:0}45.33%,100%{opacity:1}}</style>
+<text x="20" y="276" fill="#fbbf24" style="animation-delay:0s;animation-name:l12">deny: [never-say-it-twice]</text>
+<style>@keyframes l12{0%,49.44%{opacity:0}49.45%,100%{opacity:1}}</style>
+<text x="20" y="295" fill="#fbbf24" style="animation-delay:0s;animation-name:l13">This runs `npm test`, which breaks project rule [lesson-npm-test]: Run `npm run test:unit`, not</text>
+<style>@keyframes l13{0%,53.56%{opacity:0}53.57%,100%{opacity:1}}</style>
+<text x="20" y="314" fill="#fbbf24" style="animation-delay:0s;animation-name:l14">  `npm test`.</text>
+<style>@keyframes l14{0%,57.68%{opacity:0}57.69%,100%{opacity:1}}</style>
+<text x="20" y="333" fill="#fbbf24" style="animation-delay:0s;animation-name:l15">Why: `npm test` fails in this project: npm error Missing script: &quot;test&quot;</text>
+<style>@keyframes l15{0%,61.80%{opacity:0}61.81%,100%{opacity:1}}</style>
+<text x="20" y="352" fill="#fbbf24" style="animation-delay:0s;animation-name:l16">(Said by never-say-it-twice (learned from a failed command) on 2026-12-08.)</text>
+<style>@keyframes l16{0%,65.92%{opacity:0}65.93%,100%{opacity:1}}</style>
+</svg>

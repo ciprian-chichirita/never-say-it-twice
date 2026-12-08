@@ -26,6 +26,16 @@ Or from a checkout: `claude --plugin-dir /full/path/to/never-say-it-twice/soluti
 
 **Secrets are never kept.** Everything is passed through a redactor before it is written: API keys, tokens, JWTs, private keys, `NAME=value` pairs whose name says secret, token, password or key, credentials in URLs, and long random strings. Commands that touch `.env` files are never turned into lessons.
 
+## See it work
+
+Each animation replays one job against the real plugin in a throwaway project: what you say, what Claude does, and what the plugin answers (in yellow, its actual output). Regenerate them with `python3 demo/make_demos.py`.
+
+| | |
+|---|---|
+| ![1 · remember what was agreed](demo/job1.svg) | ![2 · know when a rule stops applying](demo/job2.svg) |
+| ![3 · apply a rule only where it belongs](demo/job3.svg) | ![4 · learn from what went wrong](demo/job4.svg) |
+| ![5 · keep the instructions clean](demo/job5.svg) | ![6 · stop a rule being broken again](demo/job6.svg) |
+
 ## What it writes, and where
 
 All inside the project you use it in, as plain Markdown you can read, review and commit:
@@ -98,6 +108,7 @@ solution/
   bin/nsit             wrapper so Claude can call `nsit`
   commands/            remember, rules, forget
 tests/test_nsit.py     scenario tests: a throwaway git project per test, hooks driven with Claude Code's JSON
+demo/                  make_demos.py and the six animations it renders
 ```
 
 Design choices:

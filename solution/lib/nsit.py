@@ -623,7 +623,7 @@ def written_rules(root, files=None):
             for tok in re.findall(r"`([^`]+)`", line):
                 tok = tok.strip()
                 first = tok.split()[0] if tok.split() else ""
-                base = {"id": "written-" + slug(line, 5), "kind": "rule", "status": "active", "text": norm_bullet(line)[:MAX_RULE_CHARS],
+                base = {"id": "written-" + re.sub(r"[^a-z0-9]+", "-", tok.lower()).strip("-")[:40], "kind": "rule", "status": "active", "text": norm_bullet(line)[:MAX_RULE_CHARS],
                         "why": "written in %s:%d" % (f, i), "said_by": "written in %s" % f, "said_at": "", "home": "%s:%d" % (f, i),
                         "enforce": "remind", "violations": 0}
                 if first in CLI_WORDS or (" " in tok and re.match(r"^[a-z][\w.-]*$", first) and not PATHLIKE.match(tok)):
@@ -675,6 +675,8 @@ def stale_report(root, fix_rules=True):
             r["paths"] = new_paths
             r["note"] = "paths updated %s because the code moved" % iso()
             save_rule(root, r)
+        if r.get("kind") == "lesson":  # a lesson names the command that fails on purpose
+            continue
         for p in check_line_refs(root, r.get("text", ""), files_set, scripts, targets):
             notes.append("rule `%s`: %s." % (r["id"], p))
     # 2. CLAUDE.md and friends: stale references and duplicate lines
@@ -848,7 +850,7 @@ DECISION_MARKERS = re.compile(
     r"don'?t touch|freeze|the rule|convention|because|policy|must|should)\b")
 CORRECTION_MARKERS = re.compile(
     r"(?i)(\bi (?:told|said|asked) you\b|\bagain\b|\bhow many times\b|\bstop doing\b|\bwhy did you\b|\byou (?:keep|always|still)\b|"
-    r"\bthat'?s (?:wrong|not how)\b|\bwe (?:already )?(?:agreed|decided)\b|\bi already\b)")
+    r"\bthat'?s (?:wrong|not how)\b|\bwe already (?:agreed|decided)\b|\bi already\b)")
 FORGET_MARKERS = re.compile(r"(?i)\b(forget (?:about )?(?:that|the|it)|no longer (?:applies|needed|true)|doesn'?t apply|drop the rule|ignore the rule|not anymore)\b")
 
 
@@ -1300,7 +1302,8 @@ def cmd_remember(root, pos, o):
     sid = cur.get("session_id", "")
     paths = [p.strip() for p in re.split(r"[,\n]", o.get("paths", "") or "") if p.strip()] if o.get("paths") else (old or {}).get("paths", [])
     kind = o.get("kind") or ("lesson" if (old or {}).get("kind") == "lesson" else "decision")
-    rid = old["id"] if old and not o.get("id") else unique_id(root, (re.sub(r"[^a-z0-9]+", "-", o["id"].lower()).strip("-")[:48] or "rule") if o.get("id") else slug(text))
+    base = (re.sub(r"[^a-z0-9]+", "-", o["id"].lower()).strip("-")[:48] or "rule") if o.get("id") else slug(text)
+    rid = base if old and base == old["id"] else unique_id(root, base)  # a replacement gets an id that matches what it now says
     r = {
         "id": rid, "kind": kind, "status": "active", "text": text,
         "why": o.get("why") or "not stated",

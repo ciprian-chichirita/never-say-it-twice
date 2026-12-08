@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="865" height="295" viewBox="0 0 865 295" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13">
+<style>text{opacity:0;animation-duration:10.6s;animation-iteration-count:infinite;animation-timing-function:step-end}</style>
+<rect width="100%" height="100%" rx="8" fill="#111827"/>
+<circle cx="18" cy="16" r="5" fill="#ef4444"/><circle cx="34" cy="16" r="5" fill="#f59e0b"/><circle cx="50" cy="16" r="5" fill="#22c55e"/>
+<text x="70" y="20" fill="#9ca3af" style="opacity:1;animation:none">3 · apply a rule only where it belongs</text>
+<text x="20" y="48" fill="#e5e7eb" style="animation-delay:0s;animation-name:l0">claude › nsit remember &quot;Modal styles use CSS variables only.&quot; --paths &#x27;src/components/Modal/**&#x27;</text>
+<style>@keyframes l0{0%,0.00%{opacity:0}0.01%,100%{opacity:1}}</style>
+<text x="20" y="67" fill="#e5e7eb" style="animation-delay:0s;animation-name:l1">  --why theming</text>
+<style>@keyframes l1{0%,5.19%{opacity:0}5.20%,100%{opacity:1}}</style>
+<text x="20" y="86" fill="#9ca3af" style="animation-delay:0s;animation-name:l2">— new session: the folder rule is not loaded up front</text>
+<style>@keyframes l2{0%,10.38%{opacity:0}10.39%,100%{opacity:1}}</style>
+<text x="20" y="105" fill="#fbbf24" style="animation-delay:0s;animation-name:l3">[never-say-it-twice] Project memory: 1 active rule in .claude/nsit/rules/.</text>
+<style>@keyframes l3{0%,15.57%{opacity:0}15.58%,100%{opacity:1}}</style>
+<text x="20" y="124" fill="#fbbf24" style="animation-delay:0s;animation-name:l4">1 more rule applies only where it belongs (folders/files `src/components/Modal/**`); they are</text>
+<style>@keyframes l4{0%,20.75%{opacity:0}20.76%,100%{opacity:1}}</style>
+<text x="20" y="143" fill="#fbbf24" style="animation-delay:0s;animation-name:l5">  shown when you get there.</text>
+<style>@keyframes l5{0%,25.94%{opacity:0}25.95%,100%{opacity:1}}</style>
+<text x="20" y="162" fill="#e5e7eb" style="animation-delay:0s;animation-name:l6">claude › Read src/components/Button/Button.tsx</text>
+<style>@keyframes l6{0%,31.13%{opacity:0}31.14%,100%{opacity:1}}</style>
+<text x="20" y="181" fill="#fbbf24" style="animation-delay:0s;animation-name:l7">(nothing: no rule for this folder)</text>
+<style>@keyframes l7{0%,36.32%{opacity:0}36.33%,100%{opacity:1}}</style>
+<text x="20" y="200" fill="#e5e7eb" style="animation-delay:0s;animation-name:l8">claude › Read src/components/Modal/Modal.tsx</text>
+<style>@keyframes l8{0%,41.51%{opacity:0}41.52%,100%{opacity:1}}</style>
+<text x="20" y="219" fill="#fbbf24" style="animation-delay:0s;animation-name:l9">[never-say-it-twice] Rules for `src/components/Modal/Modal.tsx`:</text>
+<style>@keyframes l9{0%,46.70%{opacity:0}46.71%,100%{opacity:1}}</style>
+<text x="20" y="238" fill="#fbbf24" style="animation-delay:0s;animation-name:l10">- [modal-styles-css-variables-only] Modal styles use CSS variables only. (why: dark-mode theming</text>
+<style>@keyframes l10{0%,51.89%{opacity:0}51.90%,100%{opacity:1}}</style>
+<text x="20" y="257" fill="#fbbf24" style="animation-delay:0s;animation-name:l11">  reads the variables; Dana, 2026-12-08)</text>
+<style>@keyframes l11{0%,57.08%{opacity:0}57.09%,100%{opacity:1}}</style>
+</svg>

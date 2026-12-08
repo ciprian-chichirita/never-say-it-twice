@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="865" height="428" viewBox="0 0 865 428" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13">
+<style>text{opacity:0;animation-duration:14.5s;animation-iteration-count:infinite;animation-timing-function:step-end}</style>
+<rect width="100%" height="100%" rx="8" fill="#111827"/>
+<circle cx="18" cy="16" r="5" fill="#ef4444"/><circle cx="34" cy="16" r="5" fill="#f59e0b"/><circle cx="50" cy="16" r="5" fill="#22c55e"/>
+<text x="70" y="20" fill="#9ca3af" style="opacity:1;animation:none">1 · remember what was agreed, and why</text>
+<text x="20" y="48" fill="#7dd3fc" style="animation-delay:0s;animation-name:l0">you › We agreed with Ana: dates are always formatted with date-fns format(), never</text>
+<style>@keyframes l0{0%,0.00%{opacity:0}0.01%,100%{opacity:1}}</style>
+<text x="20" y="67" fill="#7dd3fc" style="animation-delay:0s;animation-name:l1">  toLocaleDateString, because locale output differs between CI and laptops.</text>
+<style>@keyframes l1{0%,3.81%{opacity:0}3.82%,100%{opacity:1}}</style>
+<text x="20" y="86" fill="#fbbf24" style="animation-delay:0s;animation-name:l2">[never-say-it-twice] If this message sets something lasting (a decision, convention, preference,</text>
+<style>@keyframes l2{0%,7.61%{opacity:0}7.62%,100%{opacity:1}}</style>
+<text x="20" y="105" fill="#fbbf24" style="animation-delay:0s;animation-name:l3">  scope or a temporary freeze) rather than a one-off step, record it now with `nsit remember</text>
+<style>@keyframes l3{0%,11.42%{opacity:0}11.43%,100%{opacity:1}}</style>
+<text x="20" y="124" fill="#fbbf24" style="animation-delay:0s;animation-name:l4">  &quot;...&quot; --why &quot;...&quot;`, scoped as narrowly as they meant it (--paths / --when-command / --when-</text>
+<style>@keyframes l4{0%,15.22%{opacity:0}15.23%,100%{opacity:1}}</style>
+<text x="20" y="143" fill="#fbbf24" style="animation-delay:0s;animation-name:l5">  prompt) and with --until if it is temporary. Use their reason; if they gave none, write &quot;not</text>
+<style>@keyframes l5{0%,19.03%{opacity:0}19.04%,100%{opacity:1}}</style>
+<text x="20" y="162" fill="#fbbf24" style="animation-delay:0s;animation-name:l6">  stated&quot;. If it changes an existing rule, pass --replaces &lt;id&gt;; if it contradicts CLAUDE.md,</text>
+<style>@keyframes l6{0%,22.84%{opacity:0}22.85%,100%{opacity:1}}</style>
+<text x="20" y="181" fill="#fbbf24" style="animation-delay:0s;animation-name:l7">  edit that line instead of adding a second one.</text>
+<style>@keyframes l7{0%,26.64%{opacity:0}26.65%,100%{opacity:1}}</style>
+<text x="20" y="200" fill="#e5e7eb" style="animation-delay:0s;animation-name:l8">claude › nsit remember &quot;Format dates with date-fns format(), never toLocaleDateString.&quot; --why</text>
+<style>@keyframes l8{0%,30.45%{opacity:0}30.46%,100%{opacity:1}}</style>
+<text x="20" y="219" fill="#e5e7eb" style="animation-delay:0s;animation-name:l9">  &quot;locale output differs between CI and laptops; agreed with Ana&quot;</text>
+<style>@keyframes l9{0%,34.26%{opacity:0}34.27%,100%{opacity:1}}</style>
+<text x="20" y="238" fill="#fbbf24" style="animation-delay:0s;animation-name:l10">Saved rule [format-dates-date-fns-format] in .claude/nsit/rules/format-dates-date-fns-format.md</text>
+<style>@keyframes l10{0%,38.06%{opacity:0}38.07%,100%{opacity:1}}</style>
+<text x="20" y="257" fill="#fbbf24" style="animation-delay:0s;animation-name:l11">- [format-dates-date-fns-format] Format dates with date-fns format(), never toLocaleDateString.</text>
+<style>@keyframes l11{0%,41.87%{opacity:0}41.88%,100%{opacity:1}}</style>
+<text x="20" y="276" fill="#fbbf24" style="animation-delay:0s;animation-name:l12">  (why: locale output differs between CI and laptops; agreed with Ana; Dana, 2026-12-08)</text>
+<style>@keyframes l12{0%,45.67%{opacity:0}45.68%,100%{opacity:1}}</style>
+<text x="20" y="295" fill="#000" style="animation-delay:0s;animation-name:l13"></text>
+<style>@keyframes l13{0%,49.48%{opacity:0}49.49%,100%{opacity:1}}</style>
+<text x="20" y="314" fill="#9ca3af" style="animation-delay:0s;animation-name:l14">— next morning, a fresh session</text>
+<style>@keyframes l14{0%,53.29%{opacity:0}53.30%,100%{opacity:1}}</style>
+<text x="20" y="333" fill="#fbbf24" style="animation-delay:0s;animation-name:l15">[never-say-it-twice] Project memory: 1 active rule in .claude/nsit/rules/.</text>
+<style>@keyframes l15{0%,57.09%{opacity:0}57.10%,100%{opacity:1}}</style>
+<text x="20" y="352" fill="#fbbf24" style="animation-delay:0s;animation-name:l16">Rules for the whole project:</text>
+<style>@keyframes l16{0%,60.90%{opacity:0}60.91%,100%{opacity:1}}</style>
+<text x="20" y="371" fill="#fbbf24" style="animation-delay:0s;animation-name:l17">- [format-dates-date-fns-format] Format dates with date-fns format(), never toLocaleDateString.</text>
+<style>@keyframes l17{0%,64.71%{opacity:0}64.72%,100%{opacity:1}}</style>
+<text x="20" y="390" fill="#fbbf24" style="animation-delay:0s;animation-name:l18">  (why: locale output differs between CI and laptops; agreed with Ana; Dana, 2026-12-08)</text>
+<style>@keyframes l18{0%,68.51%{opacity:0}68.52%,100%{opacity:1}}</style>
+</svg>
