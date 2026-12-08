@@ -1,5 +1,9 @@
 {
   "name": "never-say-it-twice",
   "version": "0.1.0",
-  "description": "My entry for the Never say it twice challenge."
+  "description": "A project memory for Claude Code: keeps decisions with who, when and why, brings each rule up only where it applies, ends rules when their condition is met, learns from failed commands and blocks rules that keep getting broken.",
+  "author": { "name": "Ciprian Chichirita", "url": "https://github.com/ciprian-chichirita" },
+  "repository": "https://github.com/ciprian-chichirita/never-say-it-twice",
+  "license": "MIT",
+  "keywords": ["memory", "rules", "hooks", "claude-md"]
 }

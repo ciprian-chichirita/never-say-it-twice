@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# nsit: the never-say-it-twice memory command. Claude Code puts this plugin's bin/ on the Bash PATH.
+src="${BASH_SOURCE[0]}"
+while [ -L "$src" ]; do src="$(readlink "$src")"; done
+exec python3 "$(cd "$(dirname "$src")/.." && pwd)/lib/nsit.py" "$@"

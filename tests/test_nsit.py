@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Scenario tests for never-say-it-twice. Each test builds a throwaway git project and drives the hooks with
+the same JSON Claude Code sends them. Run: python3 tests/test_nsit.py"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+NSIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "solution", "lib", "nsit.py")
+
+
+class Project:
+    def __init__(self):
+        self.root = os.path.realpath(tempfile.mkdtemp(prefix="nsit-proj-"))
+        self.data = tempfile.mkdtemp(prefix="nsit-data-")
+        self.env = dict(os.environ, CLAUDE_PROJECT_DIR=self.root, CLAUDE_PLUGIN_DATA=self.data,
+                        GIT_AUTHOR_NAME="Dana", GIT_COMMITTER_NAME="Dana",
+                        GIT_AUTHOR_EMAIL="dana@example.invalid", GIT_COMMITTER_EMAIL="dana@example.invalid")
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.name", "Dana")
+        self.write("package.json", json.dumps({"name": "demo", "version": "1.2.0", "scripts": {"test:unit": "vitest", "dev": "vite"}}))
+        self.write("src/components/Modal/Modal.tsx", "export function Modal() {}\n")
+        self.write("src/components/Button/Button.tsx", "export function Button() {}\n")
+        self.write("src/api/client.ts", "export const get = () => 1\n")
+        self.commit("init")
+        self.sid = "sess-one-0001"
+
+    def git(self, *a):
+        return subprocess.run(["git"] + list(a), cwd=self.root, env=self.env, capture_output=True, text=True).stdout
+
+    def write(self, rel, text):
+        p = os.path.join(self.root, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w") as f:
+            f.write(text)
+
+    def commit(self, msg):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", msg)
+
+    def cli(self, *args):
+        p = subprocess.run([sys.executable, NSIT] + list(args), cwd=self.root, env=self.env, capture_output=True, text=True)
+        return p.returncode, p.stdout + p.stderr
+
+    def hook(self, event, **inp):
+        inp.setdefault("session_id", self.sid)
+        inp.setdefault("cwd", self.root)
+        inp["hook_event_name"] = event
+        p = subprocess.run([sys.executable, NSIT, "hook", event], input=json.dumps(inp), cwd=self.root, env=self.env,
+                           capture_output=True, text=True)
+        assert p.returncode == 0, p.stderr
+        out = json.loads(p.stdout) if p.stdout.strip() else {}
+        hso = out.get("hookSpecificOutput", {})
+        return hso.get("additionalContext", ""), hso.get("permissionDecision"), hso.get("permissionDecisionReason", "")
+
+    def new_session(self, sid):
+        self.sid = sid
+        return self.hook("SessionStart", source="startup")[0]
+
+    def stored(self, sub="rules"):
+        d = os.path.join(self.root, ".claude", "nsit", sub)
+        out = ""
+        for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            with open(os.path.join(d, n)) as f:
+                out += f.read()
+        return out
+
+    def cleanup(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+        shutil.rmtree(self.data, ignore_errors=True)
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.p = Project()
+
+    def tearDown(self):
+        self.p.cleanup()
+
+
+class RememberWhatWasAgreed(Base):
+    def test_decision_comes_back_next_session_with_who_when_why(self):
+        p = self.p
+        p.new_session("sess-one-0001")
+        ctx, _, _ = p.hook("UserPromptSubmit", prompt="From now on we use date-fns for dates, not moment, because moment is in maintenance mode")
+        self.assertIn("nsit remember", ctx)
+        code, out = p.cli("remember", "Use date-fns for dates, never moment.", "--why", "moment is in maintenance mode")
+        self.assertEqual(code, 0, out)
+        ctx = p.new_session("sess-two-0002")
+        self.assertIn("Use date-fns for dates", ctx)
+        self.assertIn("moment is in maintenance mode", ctx)
+        self.assertIn("Dana", ctx)
+        kept = p.stored()
+        self.assertIn("said_at:", kept)
+        self.assertIn("From now on we use date-fns", kept)  # their words, taken from the prompt
+        self.assertIn("sess-one", kept)
+
+
+class KnowWhenARuleStops(Base):
+    def test_rule_ends_when_branch_merges(self):
+        p = self.p
+        p.git("checkout", "-q", "-b", "redesign")
+        p.write("src/components/Modal/Modal.tsx", "export function Modal() { return 2 }\n")
+        p.commit("redesign modal")
+        p.git("checkout", "-q", "main")
+        code, out = p.cli("remember", "Leave the Modal component alone.", "--why", "the redesign branch rewrites it",
+                          "--paths", "src/components/Modal/**", "--until", "merged:redesign", "--block-edit")
+        self.assertEqual(code, 0, out)
+        _, dec, why = p.hook("PreToolUse", tool_name="Edit", tool_input={"file_path": os.path.join(p.root, "src/components/Modal/Modal.tsx"), "new_string": "x"})
+        self.assertIsNotNone(dec)
+        p.git("merge", "-q", "--no-ff", "-m", "Merge branch 'redesign'", "redesign")
+        ctx = p.new_session("sess-two-0002")
+        self.assertIn("ended", ctx)
+        self.assertIn("redesign", ctx)
+        self.assertNotIn("leave-modal", os.listdir(os.path.join(p.root, ".claude/nsit/rules")) if os.path.isdir(os.path.join(p.root, ".claude/nsit/rules")) else [])
+        _, dec, _ = p.hook("PreToolUse", tool_name="Edit", tool_input={"file_path": os.path.join(p.root, "src/components/Modal/Modal.tsx"), "new_string": "x"})
+        self.assertIsNone(dec)
+        self.assertIn("branch `redesign` is merged", p.stored("retired"))
+
+    def test_rule_ends_when_release_ships(self):
+        p = self.p
+        p.cli("remember", "Keep the old export format.", "--why", "clients still on 1.x", "--until", "version:2.0.0")
+        self.assertIn("Keep the old export format", p.new_session("s2"))
+        p.write("package.json", json.dumps({"name": "demo", "version": "2.0.0", "scripts": {"test:unit": "vitest"}}))
+        ctx = p.new_session("s3")
+        self.assertIn("ended", ctx)
+        self.assertIn("version 2.0.0", ctx)
+
+    def test_stale_line_in_claude_md_when_code_moved(self):
+        p = self.p
+        p.write("CLAUDE.md", "# Demo\n\n- API helpers live in `src/api/client.ts`.\n- Run tests with `npm run test`.\n")
+        p.commit("docs")
+        p.git("mv", "src/api", "src/services")
+        p.commit("move api")
+        ctx = p.new_session("s2")
+        self.assertIn("CLAUDE.md:3", ctx)
+        self.assertIn("src/api/client.ts", ctx)
+        self.assertIn("CLAUDE.md:4", ctx)
+        self.assertIn("test:unit", ctx)
+
+    def test_scoped_rule_follows_moved_folder(self):
+        p = self.p
+        p.cli("remember", "Every API call goes through get().", "--why", "it adds auth headers", "--paths", "src/api/**")
+        os.makedirs(os.path.join(p.root, "src/services"))
+        p.git("mv", "src/api", "src/services/api")
+        p.commit("move")
+        ctx = p.new_session("s2")
+        self.assertIn("moved", ctx)
+        self.assertIn("src/services/api", p.stored())
+
+
+class ApplyOnlyWhereItBelongs(Base):
+    def test_folder_rule_only_in_its_folder(self):
+        p = self.p
+        p.cli("remember", "Modal styles use CSS variables only.", "--why", "theming", "--paths", "src/components/Modal/**")
+        ctx = p.new_session("s2")
+        self.assertNotIn("CSS variables only", ctx)
+        ctx, dec, _ = p.hook("PreToolUse", tool_name="Read", tool_input={"file_path": os.path.join(p.root, "src/components/Button/Button.tsx")})
+        self.assertNotIn("CSS variables", ctx)
+        ctx, dec, _ = p.hook("PreToolUse", tool_name="Read", tool_input={"file_path": os.path.join(p.root, "src/components/Modal/Modal.tsx")})
+        self.assertIn("CSS variables only", ctx)
+        ctx, dec, _ = p.hook("PreToolUse", tool_name="Read", tool_input={"file_path": os.path.join(p.root, "src/components/Modal/Modal.tsx")})
+        self.assertNotIn("CSS variables only", ctx)  # once per session, not every call
+
+    def test_new_file_in_scoped_folder_stops_once(self):
+        p = self.p
+        p.cli("remember", "Name files in Modal/ with the Modal prefix.", "--paths", "src/components/Modal/**")
+        p.new_session("s2")
+        f = os.path.join(p.root, "src/components/Modal/Footer.tsx")
+        _, dec, why = p.hook("PreToolUse", tool_name="Write", tool_input={"file_path": f, "content": "x"})
+        self.assertEqual(dec, "deny")
+        self.assertIn("Modal prefix", why)
+        _, dec, _ = p.hook("PreToolUse", tool_name="Write", tool_input={"file_path": f, "content": "x"})
+        self.assertIsNone(dec)
+
+    def test_command_moment_rule(self):
+        p = self.p
+        p.cli("remember", "Run npm run lint before committing.", "--why", "CI rejects lint errors", "--when-command", "^git commit")
+        ctx = p.new_session("s2")
+        self.assertNotIn("CI rejects", ctx)
+        ctx, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "git status"})
+        self.assertIsNone(dec)
+        _, dec, why = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "git commit -m x"})
+        self.assertEqual(dec, "deny")
+        self.assertIn("lint", why)
+
+    def test_task_rule(self):
+        p = self.p
+        p.cli("remember", "Release notes go in CHANGELOG.md under Unreleased.", "--when-prompt", "release,changelog")
+        ctx = p.new_session("s2")
+        self.assertNotIn("Unreleased", ctx)
+        ctx, _, _ = p.hook("UserPromptSubmit", prompt="fix the button color")
+        self.assertNotIn("Unreleased", ctx)
+        ctx, _, _ = p.hook("UserPromptSubmit", prompt="prepare the release please")
+        self.assertIn("Unreleased", ctx)
+
+
+class LearnFromFailure(Base):
+    def test_failed_then_fixed_command_becomes_lesson_and_blocks_repeat(self):
+        p = self.p
+        p.new_session("s1")
+        p.hook("PostToolUseFailure", tool_name="Bash", tool_input={"command": "npm test"},
+               error="Exit code 1\nnpm error Missing script: \"test\"")
+        ctx, _, _ = p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "npm run test:unit"},
+                           tool_response={"stdout": "ok", "stderr": "", "interrupted": False})
+        self.assertIn("Learned", ctx)
+        ctx = p.new_session("s2")
+        self.assertIn("npm run test:unit", ctx)
+        self.assertIn("Missing script", ctx)
+        _, dec, why = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "npm test"})
+        self.assertEqual(dec, "deny")
+        self.assertIn("npm run test:unit", why)
+        _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "npm run test:unit"})
+        self.assertIsNone(dec)
+
+    def test_ordinary_test_failure_is_not_a_lesson(self):
+        p = self.p
+        p.new_session("s1")
+        p.hook("PostToolUseFailure", tool_name="Bash", tool_input={"command": "npm run test:unit"}, error="Exit code 1\n1 test failed: expected 2 got 3")
+        ctx, _, _ = p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "npm run test:unit -- Button"}, tool_response={"stdout": "ok"})
+        self.assertNotIn("Learned", ctx)
+        self.assertEqual(p.stored(), "")
+
+
+class KeepInstructionsClean(Base):
+    def test_change_replaces_instead_of_adding(self):
+        p = self.p
+        p.cli("remember", "Use yarn to install packages.", "--why", "team standard")
+        code, out = p.cli("remember", "Use pnpm to install packages.", "--why", "we switched to pnpm workspaces")
+        self.assertEqual(code, 3, out)  # refuses a near-duplicate, points at the old one
+        self.assertIn("[yarn-install-packages]", out)
+        code, out = p.cli("remember", "Use pnpm to install packages.", "--why", "we switched to pnpm workspaces", "--replaces", "yarn-install-packages")
+        self.assertEqual(code, 0, out)
+        active = p.stored()
+        self.assertIn("pnpm", active)
+        self.assertNotIn("Use yarn", active)
+        self.assertIn("Use yarn", p.stored("retired"))
+        self.assertEqual(len(os.listdir(os.path.join(p.root, ".claude/nsit/rules"))), 1)
+
+    def test_points_at_contradicting_claude_md_line(self):
+        p = self.p
+        p.write("CLAUDE.md", "- Install packages with `yarn install`.\n")
+        code, out = p.cli("remember", "Install packages with `pnpm install`.", "--why", "pnpm workspaces")
+        self.assertIn("CLAUDE.md:1", out)
+
+    def test_duplicate_lines_reported(self):
+        p = self.p
+        p.write("CLAUDE.md", "- Always run the linter before you push.\n- Something else entirely here.\n- Always run the linter before you push!\n")
+        ctx = p.new_session("s2")
+        self.assertIn("repeats CLAUDE.md:1", ctx)
+
+
+class StopRepeatBreaks(Base):
+    def test_remind_then_block(self):
+        p = self.p
+        p.cli("remember", "No default exports in components.", "--why", "named exports keep imports greppable",
+              "--paths", "src/components/**", "--block-content", "^export default")
+        p.new_session("s2")
+        f = os.path.join(p.root, "src/components/Button/Button.tsx")
+        p.hook("PreToolUse", tool_name="Read", tool_input={"file_path": f})
+        ctx, dec, _ = p.hook("PreToolUse", tool_name="Edit", tool_input={"file_path": f, "old_string": "a", "new_string": "export default Button"})
+        self.assertIsNone(dec)
+        self.assertIn("next break will be blocked", ctx)
+        _, dec, why = p.hook("PreToolUse", tool_name="Edit", tool_input={"file_path": f, "old_string": "a", "new_string": "export default Button"})
+        self.assertEqual(dec, "deny")
+        self.assertIn("named exports", why)
+        _, dec, _ = p.hook("PreToolUse", tool_name="Edit", tool_input={"file_path": os.path.join(p.root, "src/api/client.ts"), "old_string": "a", "new_string": "export default get"})
+        self.assertIsNone(dec)  # outside the rule's folder
+
+    def test_violated_cli_escalates(self):
+        p = self.p
+        p.cli("remember", "Never run the dev server on port 3000.", "--block-command", "--port[= ]3000")
+        p.cli("violated", "dev-server-port-3000")
+        code, out = p.cli("violated", "dev-server-port-3000")
+        self.assertIn("blocked", out)
+        _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "npx vite --port 3000"})
+        self.assertEqual(dec, "deny")
+
+
+class Secrets(Base):
+    def test_secrets_never_stored(self):
+        p = self.p
+        p.hook("UserPromptSubmit", prompt="always use API_KEY=sk-ant-abcdefghijklmnopqrstuvwxyz123456 for staging")
+        p.cli("remember", "Staging uses token ghp_abcdefghijklmnopqrstuvwxyz0123456789 and password=hunter22xyz.", "--why", "x")
+        p.hook("PostToolUseFailure", tool_name="Bash", tool_input={"command": "curl -H 'Authorization: Bearer abcdefghijklmnop1234567890' https://x"},
+               error="curl: command not found")
+        p.hook("PostToolUse", tool_name="Bash", tool_input={"command": "wget --header 'Authorization: Bearer abcdefghijklmnop1234567890' https://x"}, tool_response={})
+        kept = p.stored() + p.stored("retired")
+        for f in os.listdir(p.data):
+            for root, _, names in os.walk(os.path.join(p.data, f)) if os.path.isdir(os.path.join(p.data, f)) else []:
+                for n in names:
+                    with open(os.path.join(root, n)) as fh:
+                        kept += fh.read()
+        for s in ("sk-ant-abc", "ghp_abc", "hunter22", "abcdefghijklmnop1234567890"):
+            self.assertNotIn(s, kept)
+
+
+class CliSafety(Base):
+    def test_plain_nsit_is_auto_allowed_but_not_chains(self):
+        p = self.p
+        _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "nsit remember \"x\" --block-command 'a|b'"})
+        self.assertEqual(dec, "allow")
+        _, dec, _ = p.hook("PreToolUse", tool_name="Bash", tool_input={"command": "nsit list && rm -rf /"})
+        self.assertIsNone(dec)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

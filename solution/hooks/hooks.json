@@ -1,0 +1,26 @@
+{
+  "description": "never-say-it-twice: bring rules back where they apply, end them when their condition is met, learn from failed commands, block rules that keep getting broken",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/nsit.py\" hook SessionStart", "timeout": 30 } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/nsit.py\" hook UserPromptSubmit", "timeout": 15 } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/nsit.py\" hook PreToolUse", "timeout": 15 } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Bash",
+        "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/nsit.py\" hook PostToolUse", "timeout": 15 } ] }
+    ],
+    "PostToolUseFailure": [
+      { "matcher": "Bash",
+        "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/nsit.py\" hook PostToolUseFailure", "timeout": 15 } ] }
+    ],
+    "SessionEnd": [
+      { "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/nsit.py\" hook SessionEnd", "timeout": 15 } ] }
+    ]
+  }
+}
